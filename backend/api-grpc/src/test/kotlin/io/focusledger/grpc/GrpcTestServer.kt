@@ -46,7 +46,15 @@ class GrpcTestServer {
     private val server: Server =
         Server.builder()
             .http(0)
-            .service(LedgerGrpc.service(services.ledger, account, services.episodes, cookies))
+            .service(
+                LedgerGrpc.service(
+                    services.ledger,
+                    account,
+                    services.episodes,
+                    services.shortcutTokens,
+                    cookies,
+                )
+            )
             .build()
             .also { it.start().join() }
 

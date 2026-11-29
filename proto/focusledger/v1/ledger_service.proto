@@ -31,6 +31,11 @@ service LedgerService {
   rpc UpdateEpisode(UpdateEpisodeRequest) returns (UpdateEpisodeResponse);
   rpc ListEpisodes(ListEpisodesRequest) returns (ListEpisodesResponse);
 
+  // Shortcut token (feature flag "shortcut_token")
+  rpc CreateShortcutToken(CreateShortcutTokenRequest) returns (CreateShortcutTokenResponse);
+  rpc GetShortcutToken(GetShortcutTokenRequest) returns (GetShortcutTokenResponse);
+  rpc RevokeShortcutToken(RevokeShortcutTokenRequest) returns (RevokeShortcutTokenResponse);
+
 }
 
 // ---------------------------------------------------------------------------
@@ -202,3 +207,30 @@ message ListEpisodesRequest {
 message ListEpisodesResponse {
   repeated EpisodePb episodes = 1;
 }
+
+// ---------------------------------------------------------------------------
+// Shortcut token
+// ---------------------------------------------------------------------------
+
+// Revokes the active token and makes a new one.
+message CreateShortcutTokenRequest {
+  // Required UUID, made by the client per action.
+  string request_id = 1;
+}
+
+message CreateShortcutTokenResponse {
+  ShortcutTokenPb shortcut_token = 1;
+  // The whole token. Set only on the first response for a request_id; a repeat leaves it empty.
+  string secret = 2;
+}
+
+message GetShortcutTokenRequest {}
+
+message GetShortcutTokenResponse {
+  // Unset means no active token.
+  ShortcutTokenPb shortcut_token = 1;
+}
+
+message RevokeShortcutTokenRequest {}
+
+message RevokeShortcutTokenResponse {}

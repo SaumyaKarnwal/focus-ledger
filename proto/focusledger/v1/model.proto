@@ -105,3 +105,9 @@ message EpisodePb {
   string note = 8;
   google.protobuf.Timestamp created_at = 9;
 }
+
+// The iOS Shortcut token's public part (feature flag "shortcut_token"). The secret is never stored.
+message ShortcutTokenPb {
+  string id = 1;
+  google.protobuf.Timestamp created_at = 2;
+}

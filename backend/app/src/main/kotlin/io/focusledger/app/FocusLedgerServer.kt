@@ -37,7 +37,12 @@ private constructor(
     companion object {
         /** The paths that Armeria forwards to Ktor. Every other path stays in Armeria. */
         val forwardedRoutes =
-            listOf("/mcp", "prefix:/oauth/", "regex:^/\\.well-known/oauth-[^/]*(/.*)?$")
+            listOf(
+                "/mcp",
+                "prefix:/oauth/",
+                "prefix:/shortcut/",
+                "regex:^/\\.well-known/oauth-[^/]*(/.*)?$",
+            )
 
         /**
          * [grpc] serves LedgerService for gRPC and gRPC-Web on the public port. [web] gets every

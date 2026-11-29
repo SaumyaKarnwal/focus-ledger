@@ -10,6 +10,7 @@ import io.focusledger.core.episode.Episode
 import io.focusledger.core.episode.EpisodeField
 import io.focusledger.core.episode.EpisodeTrigger
 import io.focusledger.core.episode.EpisodeUpdate
+import io.focusledger.core.shortcut.ShortcutToken
 
 internal fun episodeId(value: String): EpisodeId = EpisodeId(uuid("episode_id", value))
 
@@ -100,3 +101,9 @@ private val EPISODE_PATHS =
         "helped" to EpisodeField.HELPED,
         "note" to EpisodeField.NOTE,
     )
+
+internal fun ShortcutToken.toProto(): Model.ShortcutTokenPb =
+    Model.ShortcutTokenPb.newBuilder()
+        .setId(id.value.toString())
+        .setCreatedAt(createdAt.toProto())
+        .build()

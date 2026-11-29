@@ -168,8 +168,8 @@ class RoleScriptTest {
 
     @Test
     fun firstMigration_appliesEveryMigration() {
-        assertEquals(4, TestDatabase.firstMigration.migrationsExecuted)
-        assertEquals("4", TestDatabase.firstMigration.targetSchemaVersion)
+        assertEquals(5, TestDatabase.firstMigration.migrationsExecuted)
+        assertEquals("5", TestDatabase.firstMigration.targetSchemaVersion)
     }
 
     @Test
@@ -203,6 +203,7 @@ class RoleScriptTest {
                 "account.agent_connection",
                 "account.user_feature",
                 "account.episode",
+                "account.shortcut_token",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -246,6 +247,7 @@ class RoleScriptTest {
         "account.user_settings, sound_enabled",
         "account.agent_connection, revoked_at",
         "account.episode, note",
+        "account.shortcut_token, revoked_at",
         "ledger.node, name",
         "ledger.cycle, minutes",
         "ledger.estimate, cycle_count",
@@ -265,6 +267,7 @@ class RoleScriptTest {
                 "account.agent_connection",
                 "account.user_feature",
                 "account.episode",
+                "account.shortcut_token",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -283,6 +286,7 @@ class RoleScriptTest {
                 "account.agent_connection",
                 "account.user_feature",
                 "account.episode",
+                "account.shortcut_token",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -368,6 +372,7 @@ class RoleScriptTest {
                 "account.agent_connection",
                 "account.user_feature",
                 "account.episode",
+                "account.shortcut_token",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",

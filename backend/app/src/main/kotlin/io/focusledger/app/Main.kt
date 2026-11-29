@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariDataSource
 import io.focusledger.core.account.CoreAccountService
 import io.focusledger.core.episode.CoreEpisodeService
 import io.focusledger.core.ledger.CoreLedgerService
+import io.focusledger.core.shortcut.CoreShortcutTokenService
 import io.focusledger.data.JdbcAgentConnectionRepository
 import io.focusledger.data.JooqAccountRepository
 import io.focusledger.data.JooqCycleRepository
@@ -11,6 +12,7 @@ import io.focusledger.data.JooqEpisodeRepository
 import io.focusledger.data.JooqFeatureRepository
 import io.focusledger.data.JooqNodeRepository
 import io.focusledger.data.JooqSettingsRepository
+import io.focusledger.data.JooqShortcutTokenRepository
 import io.focusledger.data.JooqTransactor
 import io.focusledger.data.LedgerDatabase
 import io.focusledger.grpc.GoogleIdTokenVerifier
@@ -56,6 +58,11 @@ fun main() {
                         JooqEpisodeRepository(database),
                         JooqFeatureRepository(database),
                         clock,
+                    ),
+                shortcutTokens =
+                    CoreShortcutTokenService(
+                        JooqShortcutTokenRepository(database),
+                        JooqFeatureRepository(database),
                     ),
                 agentConnections = JdbcAgentConnectionRepository(dataSource),
                 clientMetadata = HttpClientMetadataSource(),

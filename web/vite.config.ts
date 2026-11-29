@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
       // `./gradlew :backend:app:runLocal` serves the gRPC-Web calls on PORT.
       proxy: {
         "/focusledger.v1.LedgerService": `http://localhost:${backendPort}`,
+        "/shortcut": `http://localhost:${backendPort}`,
       },
     },
     test: {

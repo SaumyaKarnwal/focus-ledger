@@ -6,6 +6,7 @@ import io.focusledger.core.UserId
 import io.focusledger.core.account.AccountService
 import io.focusledger.core.episode.EpisodeService
 import io.focusledger.core.ledger.LedgerService
+import io.focusledger.core.shortcut.ShortcutTokenService
 
 /** The entry points that the app module wires into Armeria. */
 object LedgerGrpc {
@@ -14,10 +15,11 @@ object LedgerGrpc {
         ledger: LedgerService,
         account: AccountService,
         episodes: EpisodeService,
+        shortcutTokens: ShortcutTokenService,
         cookies: SessionCookies,
     ): GrpcService =
         GrpcService.builder()
-            .addService(LedgerGrpcService(ledger, account, episodes, cookies))
+            .addService(LedgerGrpcService(ledger, account, episodes, shortcutTokens, cookies))
             .intercept(SessionInterceptor(cookies))
             .supportedSerializationFormats(GrpcSerializationFormats.values())
             .build()
