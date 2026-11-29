@@ -20,6 +20,7 @@ import {
 import type { Playing } from "./bell/sounds";
 import { BellScreen } from "./cycle/BellScreen";
 import { EpisodesPage } from "./episodes/EpisodesPage";
+import { TabBar } from "./session/TabBar";
 import { BreakScreen, type ComingBackTo } from "./cycle/BreakScreen";
 import { ExtensionScreen } from "./cycle/ExtensionScreen";
 import {
@@ -703,6 +704,29 @@ export function App({
   const showSession = session && !away;
   const hasEpisodes =
     mode !== "guest" && (data?.features?.includes(Feature.EPISODES) ?? false);
+  const hasTabBar =
+    mode !== "guest" &&
+    (data?.features?.includes(Feature.MOBILE) ?? false) &&
+    (showPage || showSession);
+  const tabs = [
+    { view: "today" as const, label: "Today", onOpen: goHome },
+    ...(hasEpisodes
+      ? [
+          {
+            view: "episodes" as const,
+            label: "Episodes",
+            onOpen: () => openView("episodes"),
+          },
+        ]
+      : []),
+    { view: "tree" as const, label: "Tasks", onOpen: () => openView("tree") },
+    {
+      view: "report" as const,
+      label: "Report",
+      onOpen: () => openView("report"),
+    },
+    { view: "settings" as const, label: "Settings", onOpen: openSettings },
+  ];
 
   return (
     <GuestContext.Provider
@@ -720,6 +744,7 @@ export function App({
         >
           <div
             className="app"
+            data-tab-bar={hasTabBar || undefined}
             onPointerDownCapture={stopRinging}
             onKeyDownCapture={stopRinging}
           >
@@ -961,6 +986,7 @@ export function App({
                 onSignOut={signOut}
               />
             )}
+            {hasTabBar && <TabBar tabs={tabs} current={view} />}
           </div>
         </EpisodesNavContext.Provider>
       </ReauthContext.Provider>

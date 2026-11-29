@@ -194,3 +194,75 @@
   --font-cta: Nunito, ui-rounded, sans-serif;
   color-scheme: light;
 }
+
+/* Dark: the pages and dialogs. The mode screens keep their own colors. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1d181c;
+    --panel: #262026;
+    --ink-strong: #f2ece9;
+    --ink: rgb(242 236 233 / 0.88);
+    --ink-muted: rgb(242 236 233 / 0.6);
+    --ink-faint: rgb(242 236 233 / 0.4);
+    --rule: rgb(242 236 233 / 0.1);
+    --rule-strong: rgb(242 236 233 / 0.2);
+    --row-hover: rgb(242 236 233 / 0.06);
+    --row-hover-bg: #2b242a;
+    --panel-border: rgb(242 236 233 / 0.12);
+    --panel-clear: rgb(38 32 38 / 0);
+    --ink-soft: rgb(242 236 233 / 0.8);
+    --ink-nav: rgb(242 236 233 / 0.65);
+    --ink-icon: rgb(242 236 233 / 0.55);
+    --ink-date: rgb(242 236 233 / 0.5);
+    --badge-bg: rgb(242 236 233 / 0.12);
+    --control-hover: rgb(242 236 233 / 0.1);
+    --drag-outline: rgb(242 236 233 / 0.25);
+    --track: rgb(242 236 233 / 0.08);
+    --axis: rgb(242 236 233 / 0.18);
+    --accent-tint: rgb(201 163 196 / 0.1);
+    --switch-knob: #f2ece9;
+
+    --emotion-hurt: #b48aa9;
+    --emotion-overwhelmed-soft: rgb(155 116 160 / 0.22);
+    --emotion-anxious-soft: rgb(91 127 140 / 0.24);
+    --emotion-angry-soft: rgb(168 94 107 / 0.24);
+    --emotion-upset-soft: rgb(196 127 134 / 0.2);
+    --emotion-hurt-soft: rgb(180 138 169 / 0.18);
+    --emotion-sad-soft: rgb(111 167 161 / 0.2);
+
+    --dialog-bg: #2a2229;
+    --dialog-header-bg: #332a31;
+    --dialog-field-bg: #1f191e;
+    --dialog-fg: #f3ebf0;
+    --dialog-figure: #d5c9d0;
+    --dialog-muted: #bfb4bb;
+    --dialog-faint: #9a8e96;
+    --dialog-rule: #43383f;
+    --dialog-selected: #3a3037;
+    --dialog-inset-bg: #352c33;
+    --dialog-inset-fg: #e2d8de;
+    --dialog-input-rule: #7a6f76;
+    --dialog-placeholder: #7a6f76;
+    --dialog-outline: #5c5158;
+    --dialog-outline-fg: #ebe1e7;
+    --dialog-focus-bg: #31282f;
+    --dialog-guide: #4a3f46;
+    --dialog-step: #a79ba2;
+    --scrim-light: rgb(0 0 0 / 0.45);
+    --signin-card-bg: rgb(38 32 38 / 0.82);
+
+    --heat-0: rgb(242 236 233 / 0.07);
+    --heat-1: #3e3140;
+    --heat-2: #5e4a5c;
+    --heat-3: #8a6b85;
+    --heat-4: #c9a3c4;
+
+    --accent: #c9a3c4;
+    --accent-on: #241a22;
+    --focus-ring: #c9a3c4;
+    --over-estimate: #e08c95;
+    --over-estimate-bg: rgb(224 140 149 / 0.16);
+    --chart-other: rgb(242 236 233 / 0.2);
+    color-scheme: dark;
+  }
+}

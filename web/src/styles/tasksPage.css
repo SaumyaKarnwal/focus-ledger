@@ -352,3 +352,19 @@
 .tasks-panel[data-empty] .tasks-row {
   min-height: 56px;
 }
+
+/* A phone keeps the name and the logged time. Estimate and Last worked show on the task page. */
+@media (max-width: 640px) {
+  .tasks-col-name + .tasks-col + .tasks-col,
+  .tasks-col-last {
+    display: none;
+  }
+  .tasks-col {
+    width: 76px;
+  }
+  .tasks-row,
+  .tasks-head {
+    margin: 0 4px;
+    padding: 0 8px;
+  }
+}

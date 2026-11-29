@@ -7,6 +7,7 @@ import {
 import { LOGGED_MODES, type LoggedMode } from "../ledger/rollup";
 import { modeKey } from "../modes/modes";
 import {
+  formatMinutes,
   INBOX_ID,
   knownNodes,
   lastCycle,
@@ -18,7 +19,7 @@ import {
 } from "../today/todayModel";
 import { useNow } from "../useNow";
 import { ModeScreenFrame } from "./ModeScreenFrame";
-import { taskStrip } from "./startModel";
+import { quickStarts, taskStrip, todaySoFar } from "./startModel";
 import { TaskPicker } from "./TaskPicker";
 import type { TaskSave } from "../task/saveTask";
 import { TaskDialog } from "../task/TaskDialog";
@@ -86,6 +87,10 @@ export function StartScreen({
   const [minutes, setMinutes] = useState(first.minutes);
   const canStopwatch = data.features?.includes(Feature.STOPWATCH) ?? false;
   const [stopwatch, setStopwatch] = useState(false);
+  const quick = data.features?.includes(Feature.MOBILE)
+    ? quickStarts(data)
+    : undefined;
+  const today = todaySoFar(data, now, timeZone);
   const strip = taskStrip(data, nodeId);
   const [picking, setPicking] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -173,6 +178,37 @@ export function StartScreen({
       }
     >
       <section className="start-modes" aria-labelledby="focus-kind">
+        {quick && (
+          <div className="start-quick">
+            <p className="screen-label start-quick-today">
+              Today {formatMinutes(today.minutes)} · {today.cycles}{" "}
+              {today.cycles === 1 ? "cycle" : "cycles"}
+            </p>
+            {quick.length > 0 && (
+              <div className="start-quick-list" aria-label="Recent tasks">
+                {quick.map((recent) => (
+                  <button
+                    key={recent.nodeId}
+                    type="button"
+                    className="start-quick-chip"
+                    aria-pressed={
+                      nodeId === recent.nodeId && mode === recent.mode
+                    }
+                    onClick={() => {
+                      setNodeId(recent.nodeId);
+                      chooseMode(recent.mode);
+                    }}
+                  >
+                    <span className="start-quick-name">{recent.name}</span>
+                    <span className="start-quick-mode">
+                      {MODE_NAMES[recent.mode]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <h2 id="focus-kind" className="screen-label start-modes-label">
           What kind of focus
         </h2>
