@@ -188,7 +188,7 @@ CREATE UNIQUE INDEX shortcut_token_one_active ON account.shortcut_token (user_id
 
 ### The Shortcut endpoint
 
-Armeria serves it on the public port. It takes JSON and returns plain text that the Shortcut can show.
+Armeria forwards `/shortcut/` on the public port to Ktor, as it does for `/mcp`. The endpoint takes JSON and returns plain text that the Shortcut can show. The local web dev server forwards `/shortcut` to the backend too.
 
 | Request | Body | Does |
 |---|---|---|

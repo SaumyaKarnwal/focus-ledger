@@ -12,6 +12,7 @@ import io.focusledger.core.episode.CoreEpisodeService
 import io.focusledger.core.ledger.CoreLedgerService
 import io.focusledger.core.ledger.CreateNode
 import io.focusledger.core.ledger.Node
+import io.focusledger.core.shortcut.CoreShortcutTokenService
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -43,6 +44,8 @@ class TestServices(val clock: TestClock = TestClock()) {
     val ledger = CoreLedgerService(nodes, cycles, transactor, clock, features)
     val episodeRows = JooqEpisodeRepository(TestDatabase.app)
     val episodes = CoreEpisodeService(episodeRows, features, clock)
+    val shortcutTokens =
+        CoreShortcutTokenService(JooqShortcutTokenRepository(TestDatabase.app), features)
 
     val account =
         CoreAccountService(

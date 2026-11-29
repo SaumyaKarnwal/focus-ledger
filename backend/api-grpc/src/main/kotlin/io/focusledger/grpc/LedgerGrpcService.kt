@@ -8,14 +8,20 @@ import focusledger.v1.LedgerServiceOuterClass.CreateEpisodeRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateEpisodeResponse
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeResponse
+import focusledger.v1.LedgerServiceOuterClass.CreateShortcutTokenRequest
+import focusledger.v1.LedgerServiceOuterClass.CreateShortcutTokenResponse
 import focusledger.v1.LedgerServiceOuterClass.GetAccountRequest
 import focusledger.v1.LedgerServiceOuterClass.GetAccountResponse
 import focusledger.v1.LedgerServiceOuterClass.GetSettingsRequest
 import focusledger.v1.LedgerServiceOuterClass.GetSettingsResponse
+import focusledger.v1.LedgerServiceOuterClass.GetShortcutTokenRequest
+import focusledger.v1.LedgerServiceOuterClass.GetShortcutTokenResponse
 import focusledger.v1.LedgerServiceOuterClass.ListEpisodesRequest
 import focusledger.v1.LedgerServiceOuterClass.ListEpisodesResponse
 import focusledger.v1.LedgerServiceOuterClass.ListNodesRequest
 import focusledger.v1.LedgerServiceOuterClass.ListNodesResponse
+import focusledger.v1.LedgerServiceOuterClass.RevokeShortcutTokenRequest
+import focusledger.v1.LedgerServiceOuterClass.RevokeShortcutTokenResponse
 import focusledger.v1.LedgerServiceOuterClass.SignInRequest
 import focusledger.v1.LedgerServiceOuterClass.SignInResponse
 import focusledger.v1.LedgerServiceOuterClass.SignOutRequest
@@ -43,6 +49,7 @@ import io.focusledger.core.ledger.LedgerService
 import io.focusledger.core.ledger.ListNodesQuery
 import io.focusledger.core.ledger.NodeField
 import io.focusledger.core.ledger.NodeUpdate
+import io.focusledger.core.shortcut.ShortcutTokenService
 import io.grpc.Status
 import io.grpc.StatusException
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +63,7 @@ internal class LedgerGrpcService(
     private val ledger: LedgerService,
     private val account: AccountService,
     private val episodes: EpisodeService,
+    private val shortcutTokens: ShortcutTokenService,
     private val cookies: SessionCookies,
 ) : LedgerServiceGrpcKt.LedgerServiceCoroutineImplBase() {
 
@@ -197,6 +205,35 @@ internal class LedgerGrpcService(
                 )
                 .build()
         }
+
+    override suspend fun createShortcutToken(
+        request: CreateShortcutTokenRequest
+    ): CreateShortcutTokenResponse = withUser { userId ->
+        val issued = shortcutTokens.createToken(userId, requestId(request.requestId)).orThrow()
+        CreateShortcutTokenResponse.newBuilder()
+            .setShortcutToken(issued.token.toProto())
+            .setSecret(issued.secret.orEmpty())
+            .build()
+    }
+
+    override suspend fun getShortcutToken(
+        request: GetShortcutTokenRequest
+    ): GetShortcutTokenResponse = withUser { userId ->
+        GetShortcutTokenResponse.newBuilder()
+            .also { builder ->
+                shortcutTokens.getToken(userId).orThrow()?.let {
+                    builder.setShortcutToken(it.toProto())
+                }
+            }
+            .build()
+    }
+
+    override suspend fun revokeShortcutToken(
+        request: RevokeShortcutTokenRequest
+    ): RevokeShortcutTokenResponse = withUser { userId ->
+        shortcutTokens.revokeToken(userId).orThrow()
+        RevokeShortcutTokenResponse.getDefaultInstance()
+    }
 
     /**
      * Without minutes, a Start. With minutes, a hand entry (docs/api.md, "Cycles messages"). A

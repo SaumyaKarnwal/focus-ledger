@@ -13,3 +13,5 @@ import java.util.UUID
 @JvmInline value class RequestId(val value: UUID)
 
 @JvmInline value class EpisodeId(val value: UUID)
+
+@JvmInline value class ShortcutTokenId(val value: UUID)

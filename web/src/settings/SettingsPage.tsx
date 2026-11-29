@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ShortcutSetup } from "./ShortcutSetup";
 import type { Ledger } from "../api/ledger";
 import { withRetry } from "../api/retry";
 import { type BellDeps, unlockAudio } from "../bell/bell";
 import type { Playing } from "../bell/sounds";
-import { FocusMode } from "../gen/focusledger/v1/model_pb";
+import { Feature, FocusMode } from "../gen/focusledger/v1/model_pb";
 import type { LoggedMode } from "../ledger/rollup";
 import { modeKey } from "../modes/modes";
 import type { TimerChip } from "../session/sessionTimer";
@@ -382,6 +383,9 @@ export function SettingsPage({
             />
           </SettingRow>
         </section>
+        {data.features?.includes(Feature.SHORTCUT_TOKEN) && (
+          <ShortcutSetup client={client} timeZone={timeZone} />
+        )}
       </main>
     </div>
   );

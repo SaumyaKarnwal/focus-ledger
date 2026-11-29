@@ -8,10 +8,13 @@ import com.linecorp.armeria.common.HttpMethod
 import com.linecorp.armeria.common.HttpStatus
 import com.linecorp.armeria.common.MediaType
 import com.linecorp.armeria.common.RequestHeaders
+import io.focusledger.core.account.FeatureRepository
+import io.focusledger.core.shortcut.CoreShortcutTokenService
 import io.focusledger.grpc.SessionCookies
 import io.focusledger.mcp.FakeAccounts
 import io.focusledger.mcp.FakeEpisodes
 import io.focusledger.mcp.FakeLedger
+import io.focusledger.mcp.InMemoryShortcutTokens
 import io.focusledger.mcp.oauth.BrowserSessions
 import io.focusledger.mcp.oauth.ClientLookup
 import io.focusledger.mcp.oauth.ClientMetadataSource
@@ -61,6 +64,11 @@ class WebAppServerTest {
                 ledger = FakeLedger(clock),
                 account = accounts,
                 episodes = FakeEpisodes(clock, accounts),
+                shortcutTokens =
+                    CoreShortcutTokenService(
+                        InMemoryShortcutTokens(clock),
+                        FeatureRepository { accounts.features[it].orEmpty() },
+                    ),
                 agentConnections = InMemoryAgentConnections(clock),
                 clientMetadata = ClientMetadataSource { ClientLookup.Invalid("unused") },
                 browserSessions = BrowserSessions { null },

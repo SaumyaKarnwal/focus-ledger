@@ -195,6 +195,7 @@ export function createLedgerRules(
       )
       .map(cycleResponse);
 
+  // A guest has no flags, so every flagged call is refused.
   const noEpisodes = () => {
     throw new ConnectError(
       "This feature is not enabled for this account.",
@@ -206,6 +207,9 @@ export function createLedgerRules(
     createEpisode: noEpisodes,
     updateEpisode: noEpisodes,
     listEpisodes: noEpisodes,
+    createShortcutToken: noEpisodes,
+    getShortcutToken: noEpisodes,
+    revokeShortcutToken: noEpisodes,
     signIn(request) {
       if (guest) {
         throw new ConnectError(
