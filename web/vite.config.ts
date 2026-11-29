@@ -3,6 +3,7 @@ import { loadEnv, searchForWorkspaceRoot } from "vite";
 import { defineConfig } from "vitest/config";
 import { googleClientIdHtml } from "./googleClientIdHtml.ts";
 import { productNameHtml } from "./productNameHtml.ts";
+import { webManifestFile } from "./webManifest.ts";
 
 // Set here, not in a package script, so that every Vitest runner (CLI, watch, IDE) uses UTC.
 process.env.TZ = "UTC";
@@ -10,7 +11,12 @@ process.env.TZ = "UTC";
 export default defineConfig(({ mode }) => {
   const backendPort = loadEnv(mode, "..", "PORT").PORT || "8080";
   return {
-    plugins: [react(), productNameHtml(), googleClientIdHtml()],
+    plugins: [
+      react(),
+      productNameHtml(),
+      googleClientIdHtml(),
+      webManifestFile(),
+    ],
     // The web app shares the repository .env. Only this prefix reaches the bundle.
     envDir: "..",
     envPrefix: ["VITE_"],

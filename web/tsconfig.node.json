@@ -18,6 +18,8 @@
     "vite.config.ts",
     "productNameHtml.ts",
     "productNameHtml.test.ts",
+    "webManifest.ts",
+    "webManifest.test.ts",
     "playwright.config.ts",
     "e2e/**/*.ts"
   ]
