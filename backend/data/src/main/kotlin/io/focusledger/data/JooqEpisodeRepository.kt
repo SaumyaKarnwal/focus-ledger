@@ -61,7 +61,11 @@ class JooqEpisodeRepository(private val database: LedgerDatabase) : EpisodeRepos
         database
             .dsl()
             .selectFrom(EPISODE)
-            .where(EPISODE.USER_ID.eq(userId.value), EPISODE.ID.eq(episodeId.value))
+            .where(
+                EPISODE.USER_ID.eq(userId.value),
+                EPISODE.ID.eq(episodeId.value),
+                EPISODE.DELETED_AT.isNull,
+            )
             .fetchOne()
             ?.toCore()
 
@@ -69,7 +73,11 @@ class JooqEpisodeRepository(private val database: LedgerDatabase) : EpisodeRepos
         database
             .dsl()
             .selectFrom(EPISODE)
-            .where(EPISODE.USER_ID.eq(userId.value), EPISODE.ENDED_AT.isNull)
+            .where(
+                EPISODE.USER_ID.eq(userId.value),
+                EPISODE.ENDED_AT.isNull,
+                EPISODE.DELETED_AT.isNull,
+            )
             .fetchOne()
             ?.toCore()
 
@@ -81,6 +89,8 @@ class JooqEpisodeRepository(private val database: LedgerDatabase) : EpisodeRepos
         val changes =
             update.mask.associate<EpisodeField, Field<*>, Any?> { episodeField ->
                 when (episodeField) {
+                    EpisodeField.EMOTION -> EPISODE.EMOTION to update.emotion?.toDb()
+                    EpisodeField.STARTED_AT -> EPISODE.STARTED_AT to update.startedAt
                     EpisodeField.ENDED_AT -> EPISODE.ENDED_AT to update.endedAt
                     EpisodeField.INTENSITY -> EPISODE.INTENSITY to update.intensity?.toShort()
                     EpisodeField.TRIGGER -> EPISODE.TRIGGER to update.trigger?.toDb()
@@ -92,7 +102,11 @@ class JooqEpisodeRepository(private val database: LedgerDatabase) : EpisodeRepos
             .dsl()
             .update(EPISODE)
             .set(changes)
-            .where(EPISODE.USER_ID.eq(userId.value), EPISODE.ID.eq(episodeId.value))
+            .where(
+                EPISODE.USER_ID.eq(userId.value),
+                EPISODE.ID.eq(episodeId.value),
+                EPISODE.DELETED_AT.isNull,
+            )
             .returning()
             .fetchOne()
             ?.let { ServiceResult.Success(it.toCore()) }
@@ -108,12 +122,24 @@ class JooqEpisodeRepository(private val database: LedgerDatabase) : EpisodeRepos
         return database
             .dsl()
             .selectFrom(EPISODE)
-            .where(EPISODE.USER_ID.eq(userId.value))
+            .where(EPISODE.USER_ID.eq(userId.value), EPISODE.DELETED_AT.isNull)
             .and(inPeriod?.or(EPISODE.ENDED_AT.isNull) ?: org.jooq.impl.DSL.noCondition())
             .orderBy(EPISODE.STARTED_AT.desc(), EPISODE.ID)
             .fetch()
             .map { it.toCore() }
     }
+
+    override fun delete(userId: UserId, episodeId: EpisodeId): Boolean =
+        database
+            .dsl()
+            .update(EPISODE)
+            .set(EPISODE.DELETED_AT, org.jooq.impl.DSL.currentInstant())
+            .where(
+                EPISODE.USER_ID.eq(userId.value),
+                EPISODE.ID.eq(episodeId.value),
+                EPISODE.DELETED_AT.isNull,
+            )
+            .execute() == 1
 }
 
 private fun Emotion.toDb(): String = name.lowercase()

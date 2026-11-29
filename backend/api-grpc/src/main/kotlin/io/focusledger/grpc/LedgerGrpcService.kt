@@ -10,6 +10,8 @@ import focusledger.v1.LedgerServiceOuterClass.CreateNodeRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeResponse
 import focusledger.v1.LedgerServiceOuterClass.CreateShortcutTokenRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateShortcutTokenResponse
+import focusledger.v1.LedgerServiceOuterClass.DeleteEpisodeRequest
+import focusledger.v1.LedgerServiceOuterClass.DeleteEpisodeResponse
 import focusledger.v1.LedgerServiceOuterClass.GetAccountRequest
 import focusledger.v1.LedgerServiceOuterClass.GetAccountResponse
 import focusledger.v1.LedgerServiceOuterClass.GetSettingsRequest
@@ -194,6 +196,12 @@ internal class LedgerGrpcService(
                     .updateEpisode(userId, episodeId(request.episodeId), request.toCore())
                     .orThrow()
             UpdateEpisodeResponse.newBuilder().setEpisode(episode.toProto()).build()
+        }
+
+    override suspend fun deleteEpisode(request: DeleteEpisodeRequest): DeleteEpisodeResponse =
+        withUser { userId ->
+            episodes.deleteEpisode(userId, episodeId(request.episodeId)).orThrow()
+            DeleteEpisodeResponse.getDefaultInstance()
         }
 
     override suspend fun listEpisodes(request: ListEpisodesRequest): ListEpisodesResponse =

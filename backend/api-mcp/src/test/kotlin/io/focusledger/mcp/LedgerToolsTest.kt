@@ -1097,6 +1097,18 @@ class LedgerToolsTest {
         }
 
         @Test
+        fun deleteEpisode_removesItFromTheList_andIsolatesUsers() {
+            accounts.features[userA] = setOf(Feature.EPISODES)
+            accounts.features[userB] = setOf(Feature.EPISODES)
+            call(userA, LOG_EPISODE, "emotion" to "sad").succeeds()
+            val id = episodes.episodesOf(userA).single().id.value.toString()
+
+            assertContains(call(userB, DELETE_EPISODE, "episode_id" to id).fails(), "No episode")
+            assertContains(call(userA, DELETE_EPISODE, "episode_id" to id).succeeds(), "Deleted")
+            assertTrue(episodes.episodesOf(userA).isEmpty())
+        }
+
+        @Test
         fun endEpisode_withNoneOpen_fails() {
             accounts.features[userA] = setOf(Feature.EPISODES)
 

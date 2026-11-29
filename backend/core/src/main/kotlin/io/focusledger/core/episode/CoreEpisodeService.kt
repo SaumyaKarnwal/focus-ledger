@@ -3,14 +3,12 @@ package io.focusledger.core.episode
 import io.focusledger.core.EpisodeId
 import io.focusledger.core.Limits
 import io.focusledger.core.ServiceError.Resource
-import io.focusledger.core.ServiceError.Rule
 import io.focusledger.core.ServiceResult
 import io.focusledger.core.UserId
 import io.focusledger.core.account.Feature
 import io.focusledger.core.account.FeatureRepository
 import io.focusledger.core.account.requireFeature
 import io.focusledger.core.checkRange
-import io.focusledger.core.failedPrecondition
 import io.focusledger.core.firstFailure
 import io.focusledger.core.flatMap
 import io.focusledger.core.invalid
@@ -64,14 +62,13 @@ class CoreEpisodeService(
         val cleaned = update.copy(helped = clean(update.helped), note = clean(update.note))
         firstFailure(
                 {
-                    val endedAt = update.endedAt
-                    when {
-                        EpisodeField.ENDED_AT !in update.mask -> null
-                        stored.endedAt != null -> failedPrecondition(Rule.EPISODE_ALREADY_ENDED)
-                        endedAt == null -> invalid("ended_at", "is required to end an episode")
-                        else -> checkEnd(endedAt, stored.startedAt, clock.instant())
+                    if (EpisodeField.EMOTION in update.mask && update.emotion == null) {
+                        invalid("emotion", "is required")
+                    } else {
+                        null
                     }
                 },
+                { checkTimes(stored, update) },
                 {
                     checkDetails(
                         cleaned.intensity.takeIf { EpisodeField.INTENSITY in update.mask },
@@ -84,6 +81,32 @@ class CoreEpisodeService(
                 return it
             }
         return episodes.update(userId, episodeId, cleaned)
+    }
+
+    override fun deleteEpisode(userId: UserId, episodeId: EpisodeId): ServiceResult<Unit> =
+        gate(userId)
+            ?: if (episodes.delete(userId, episodeId)) ServiceResult.Success(Unit)
+            else notFound(Resource.EPISODE, "episode_id")
+
+    /** The start and the end after the update: both known, the end not before the start. */
+    private fun checkTimes(stored: Episode, update: EpisodeUpdate): ServiceResult.Failure? {
+        val now = clock.instant()
+        val startedAt =
+            if (EpisodeField.STARTED_AT in update.mask) {
+                update.startedAt ?: return invalid("started_at", "is required")
+            } else {
+                stored.startedAt
+            }
+        val endedAt =
+            if (EpisodeField.ENDED_AT in update.mask) {
+                update.endedAt ?: return invalid("ended_at", "is required to end an episode")
+            } else {
+                stored.endedAt
+            }
+        return firstFailure(
+            { checkNotFuture("started_at", startedAt, now) },
+            { endedAt?.let { checkEnd(it, startedAt, now) } },
+        )
     }
 
     override fun listEpisodes(userId: UserId, period: Period?): ServiceResult<List<Episode>> {

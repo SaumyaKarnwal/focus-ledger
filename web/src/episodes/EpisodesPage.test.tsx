@@ -15,6 +15,12 @@ function fakeClient(initial: EpisodePb[] = []) {
   const episodes = [...initial];
   const calls: string[] = [];
   const client = {
+    deleteEpisode: vi.fn(async (request: { episodeId: string }) => {
+      calls.push(`delete ${request.episodeId}`);
+      const index = episodes.findIndex((e) => e.id === request.episodeId);
+      episodes.splice(index, 1);
+      return {};
+    }),
     listEpisodes: vi.fn(async () => ({ episodes: [...episodes] })),
     createEpisode: vi.fn(async (request: { emotion: Emotion }) => {
       calls.push(`create ${request.emotion}`);
@@ -106,5 +112,42 @@ describe("EpisodesPage", () => {
 
     await screen.findByRole("heading", { name: "How do you feel?" });
     expect(calls).toEqual(["update note", "update ended_at"]);
+  });
+
+  test("delete_asksFirstThenRemovesTheEpisode", async () => {
+    const past = create(EpisodePbSchema, {
+      id: "past",
+      emotion: Emotion.UPSET,
+      startedAt: timestampFromDate(new Date(Date.now() - 3_600_000)),
+      endedAt: timestampFromDate(new Date(Date.now() - 1_800_000)),
+    });
+    const { client, calls } = fakeClient([past]);
+    renderPage(client);
+
+    await screen.findByText("1 episode, 30 min in all.");
+    fireEvent.click(document.querySelector(".episode-row")!);
+    fireEvent.click(screen.getByRole("button", { name: "Delete episode" }));
+    expect(calls).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("No episodes this week.")).toBeTruthy();
+    expect(calls).toEqual(["delete past"]);
+  });
+
+  test("emotion_canBeChanged", async () => {
+    const open = create(EpisodePbSchema, {
+      id: "open",
+      emotion: Emotion.SAD,
+      startedAt: timestampFromDate(new Date(Date.now() - 60_000)),
+    });
+    const { client, calls } = fakeClient([open]);
+    renderPage(client);
+    const [emotion] = await screen.findAllByRole("combobox", {
+      name: "Emotion",
+    });
+
+    fireEvent.change(emotion!, { target: { value: String(Emotion.HURT) } });
+
+    await vi.waitFor(() => expect(calls).toEqual(["update emotion"]));
   });
 });

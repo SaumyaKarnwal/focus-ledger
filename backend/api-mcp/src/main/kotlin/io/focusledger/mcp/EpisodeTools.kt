@@ -1,5 +1,6 @@
 package io.focusledger.mcp
 
+import io.focusledger.core.EpisodeId
 import io.focusledger.core.UserId
 import io.focusledger.core.episode.CreateEpisode
 import io.focusledger.core.episode.Emotion
@@ -78,6 +79,17 @@ internal class EpisodeTools(
         return "Ended " + describe(ended, zone) + " episode_id ${ended.id.value}."
     }
 
+    fun deleteEpisode(userId: UserId, arguments: ToolArguments): String {
+        val text = arguments.requiredString("episode_id")
+        val episodeId =
+            runCatching { EpisodeId(UUID.fromString(text)) }.getOrNull()
+                ?: throw ToolInputException(
+                    "No episode with episode_id ${quoted(text)}. Call list_episodes to see the IDs."
+                )
+        episodes.deleteEpisode(userId, episodeId).orFail()
+        return "Deleted the episode. It no longer shows in any list."
+    }
+
     fun listEpisodes(userId: UserId, period: Period, label: String, zone: ZoneId): String {
         val now = clock.instant()
         val listed =
@@ -88,7 +100,9 @@ internal class EpisodeTools(
                 .sortedBy { it.startedAt }
         val phrase = periodPhrase(label)
         if (listed.isEmpty()) return "No episodes for $phrase. Times are in $zone."
-        val lines = listed.map { episode -> "- " + describe(episode, zone, now) }
+        val lines = listed.map { episode ->
+            "- " + describe(episode, zone, now) + " episode_id ${episode.id.value}"
+        }
         val total = listed.sumOf { minutes(it, now) }
         val summary =
             listOf(

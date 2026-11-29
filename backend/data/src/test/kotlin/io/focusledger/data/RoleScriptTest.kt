@@ -168,8 +168,8 @@ class RoleScriptTest {
 
     @Test
     fun firstMigration_appliesEveryMigration() {
-        assertEquals(5, TestDatabase.firstMigration.migrationsExecuted)
-        assertEquals("5", TestDatabase.firstMigration.targetSchemaVersion)
+        assertEquals(6, TestDatabase.firstMigration.migrationsExecuted)
+        assertEquals("6", TestDatabase.firstMigration.targetSchemaVersion)
     }
 
     @Test

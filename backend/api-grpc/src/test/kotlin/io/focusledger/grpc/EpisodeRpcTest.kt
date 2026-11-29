@@ -2,6 +2,7 @@ package io.focusledger.grpc
 
 import focusledger.v1.LedgerServiceGrpc.LedgerServiceBlockingStub
 import focusledger.v1.LedgerServiceOuterClass.CreateEpisodeRequest
+import focusledger.v1.LedgerServiceOuterClass.DeleteEpisodeRequest
 import focusledger.v1.LedgerServiceOuterClass.GetAccountRequest
 import focusledger.v1.LedgerServiceOuterClass.ListEpisodesRequest
 import focusledger.v1.LedgerServiceOuterClass.UpdateEpisodeRequest
@@ -130,6 +131,13 @@ class EpisodeRpcTest {
             }
 
         assertEquals(Status.Code.NOT_FOUND, error.status.code)
+        val deleteError =
+            assertThrows<StatusRuntimeException> {
+                userB.stub.deleteEpisode(
+                    DeleteEpisodeRequest.newBuilder().setEpisodeId(episodeA.id).build()
+                )
+            }
+        assertEquals(Status.Code.NOT_FOUND, deleteError.status.code)
         assertEquals(
             emptyList<Model.EpisodePb>(),
             userB.stub.listEpisodes(ListEpisodesRequest.getDefaultInstance()).episodesList,
@@ -169,6 +177,16 @@ class EpisodeRpcTest {
                                 .setEpisodeId(UUID.randomUUID().toString())
                                 .setNote("x")
                                 .setUpdateMask(mask("note"))
+                                .build()
+                        )
+                    },
+                ),
+                Arguments.of(
+                    "DeleteEpisode",
+                    { stub: LedgerServiceBlockingStub ->
+                        stub.deleteEpisode(
+                            DeleteEpisodeRequest.newBuilder()
+                                .setEpisodeId(UUID.randomUUID().toString())
                                 .build()
                         )
                     },

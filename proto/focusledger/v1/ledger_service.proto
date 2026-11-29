@@ -30,6 +30,7 @@ service LedgerService {
   rpc CreateEpisode(CreateEpisodeRequest) returns (CreateEpisodeResponse);
   rpc UpdateEpisode(UpdateEpisodeRequest) returns (UpdateEpisodeResponse);
   rpc ListEpisodes(ListEpisodesRequest) returns (ListEpisodesResponse);
+  rpc DeleteEpisode(DeleteEpisodeRequest) returns (DeleteEpisodeResponse);
 
   // Shortcut token (feature flag "shortcut_token")
   rpc CreateShortcutToken(CreateShortcutTokenRequest) returns (CreateShortcutTokenResponse);
@@ -183,8 +184,9 @@ message CreateEpisodeResponse {
   EpisodePb episode = 1;
 }
 
-// Paths in update_mask: "ended_at" (once), "intensity", "trigger", "helped", "note".
-// A path with its field unset clears the field, except "ended_at".
+// Paths in update_mask: "emotion", "started_at", "ended_at", "intensity", "trigger", "helped", "note".
+// A path with its field unset clears the field, except "emotion", "started_at", and "ended_at",
+// which are required in the mask.
 message UpdateEpisodeRequest {
   string episode_id = 1;
   google.protobuf.Timestamp ended_at = 2;
@@ -193,6 +195,8 @@ message UpdateEpisodeRequest {
   string helped = 5;
   string note = 6;
   google.protobuf.FieldMask update_mask = 7;
+  Emotion emotion = 8;
+  google.protobuf.Timestamp started_at = 9;
 }
 
 message UpdateEpisodeResponse {
@@ -207,6 +211,13 @@ message ListEpisodesRequest {
 message ListEpisodesResponse {
   repeated EpisodePb episodes = 1;
 }
+
+// Hides the episode from every list. The row stays.
+message DeleteEpisodeRequest {
+  string episode_id = 1;
+}
+
+message DeleteEpisodeResponse {}
 
 // ---------------------------------------------------------------------------
 // Shortcut token

@@ -207,6 +207,7 @@ export function createLedgerRules(
     createEpisode: noEpisodes,
     updateEpisode: noEpisodes,
     listEpisodes: noEpisodes,
+    deleteEpisode: noEpisodes,
     createShortcutToken: noEpisodes,
     getShortcutToken: noEpisodes,
     revokeShortcutToken: noEpisodes,

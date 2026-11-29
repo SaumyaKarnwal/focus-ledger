@@ -24,6 +24,7 @@ internal const val LOG_EPISODE = "log_episode"
 internal const val END_EPISODE = "end_episode"
 internal const val LIST_EPISODES = "list_episodes"
 internal const val UPDATE_NODE = "update_node"
+internal const val DELETE_EPISODE = "delete_episode"
 
 // The agent's model reads these descriptions on every turn, so they stay short.
 internal val toolDefinitions: List<ToolDefinition> =
@@ -227,6 +228,15 @@ internal val toolDefinitions: List<ToolDefinition> =
                     timeZone()
                 },
             required = emptyList(),
+            readOnly = false,
+        ),
+        ToolDefinition(
+            name = DELETE_EPISODE,
+            description =
+                "Deletes an episode (feature episodes): it no longer shows anywhere. " +
+                    "Get a yes first.",
+            properties = properties { string("episode_id", "The episode_id from list_episodes.") },
+            required = listOf("episode_id"),
             readOnly = false,
         ),
         ToolDefinition(

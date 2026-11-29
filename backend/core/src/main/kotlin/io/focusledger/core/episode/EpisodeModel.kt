@@ -47,8 +47,10 @@ data class CreateEpisode(
     val note: String? = null,
 )
 
-/** The episode fields that can change. The emotion and the start never change. */
+/** The episode fields that an update can change. */
 enum class EpisodeField {
+    EMOTION,
+    STARTED_AT,
     ENDED_AT,
     INTENSITY,
     TRIGGER,
@@ -58,10 +60,12 @@ enum class EpisodeField {
 
 /**
  * One episode update: the fields in [mask] change to the values here. A null value clears the
- * field, except [endedAt], which is set once and never cleared.
+ * field, except [emotion], [startedAt], and [endedAt], which are required when in the mask.
  */
 data class EpisodeUpdate(
     val mask: Set<EpisodeField>,
+    val emotion: Emotion? = null,
+    val startedAt: Instant? = null,
     val endedAt: Instant? = null,
     val intensity: Int? = null,
     val trigger: EpisodeTrigger? = null,

@@ -46,6 +46,7 @@ flowchart TD
 | `list_cycles` | One line per cycle in a period, optionally under one node | "List my Studio sessions this week" |
 | `log_episode` | Starts an episode now, or logs a past one (flag `episodes`) | "Log that I felt anxious at 3 PM for 40 minutes" |
 | `end_episode` | Ends the open episode (flag `episodes`) | "It passed. Walking helped." |
+| `delete_episode` | Hides an episode (flag `episodes`) | "Delete the episode I logged by mistake" |
 | `list_episodes` | The episodes in a period, with counts per emotion, trigger, and part of day (flag `episodes`) | "How many episodes this week?" |
 
 The flagged personal features add `list_features`, `list_cycles`, `log_episode`, `end_episode`, and `list_episodes`, and a `stopwatch` argument on `start_cycle`. See [`personal-features.md`](personal-features.md), "MCP".
