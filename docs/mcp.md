@@ -41,6 +41,7 @@ flowchart TD
 | `log_cycle` | Writes a hand entry: node, mode, start, minutes | "Log 50 minutes of execution on Frontend yesterday at 3 PM" |
 | `file_cycle` | Moves an Inbox cycle to a node | "File this morning's cycle to Design" |
 | `set_estimate` | Sets a node's estimate per mode | "Estimate Backend at 3 deep focus cycles" |
+| `update_node` | Marks a node done or open again, renames it, or moves it. Done closes every open node under it. There is no delete. | "Mark week 1 done" |
 | `list_features` | Lists the flags that are on for the account | "What extra features do I have?" |
 | `list_cycles` | One line per cycle in a period, optionally under one node | "List my Studio sessions this week" |
 | `log_episode` | Starts an episode now, or logs a past one (flag `episodes`) | "Log that I felt anxious at 3 PM for 40 minutes" |
