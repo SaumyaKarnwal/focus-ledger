@@ -23,6 +23,7 @@ internal const val LIST_CYCLES = "list_cycles"
 internal const val LOG_EPISODE = "log_episode"
 internal const val END_EPISODE = "end_episode"
 internal const val LIST_EPISODES = "list_episodes"
+internal const val UPDATE_NODE = "update_node"
 
 // The agent's model reads these descriptions on every turn, so they stay short.
 internal val toolDefinitions: List<ToolDefinition> =
@@ -144,6 +145,23 @@ internal val toolDefinitions: List<ToolDefinition> =
                     )
                 },
             required = listOf("mode", "cycles"),
+            readOnly = false,
+        ),
+        ToolDefinition(
+            name = UPDATE_NODE,
+            description =
+                "Marks a node done (completed true) or open again, renames it, or moves it. " +
+                    "Done closes every open node under it. Nothing is deleted.",
+            properties =
+                properties {
+                    node()
+                    boolean("completed", "True marks it done; false reopens it.")
+                    string("name", "A new name.")
+                    string("parent_path", "Move it under this node.")
+                    string("parent_id", "Instead of parent_path: the new parent's node_id.")
+                    boolean("to_root", "True moves it to the top level.")
+                },
+            required = emptyList(),
             readOnly = false,
         ),
         ToolDefinition(

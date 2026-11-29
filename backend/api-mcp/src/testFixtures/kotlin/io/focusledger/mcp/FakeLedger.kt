@@ -46,6 +46,9 @@ class FakeLedger(
 
     fun nodesOf(userId: UserId): List<Node> = nodes.filter { it.userId == userId }.map { it.row }
 
+    fun node(userId: UserId, nodeId: NodeId): Node =
+        nodes.single { it.userId == userId && it.row.id == nodeId }.row
+
     fun cyclesOf(userId: UserId): List<Cycle> = cycles.filter { it.userId == userId }.map { it.row }
 
     fun addNode(

@@ -1114,4 +1114,64 @@ class LedgerToolsTest {
             assertNull(episodes.episodesOf(userA).single().endedAt)
         }
     }
+
+    @Nested
+    inner class UpdateNode {
+        @Test
+        fun completed_marksTheNodeDone() {
+            val text =
+                call(userA, UPDATE_NODE, "node_path" to "Book / Chapter 1", "completed" to true)
+                    .succeeds()
+
+            assertContains(text, "\"Book / Chapter 1\": marked done")
+            assertTrue(ledger.node(userA, chapter1.id).closed)
+        }
+
+        @Test
+        fun completedFalse_reopens() {
+            call(userA, UPDATE_NODE, "node_path" to "Work", "completed" to true).succeeds()
+
+            call(userA, UPDATE_NODE, "node_path" to "Work", "completed" to false).succeeds()
+
+            assertFalse(ledger.node(userA, work.id).closed)
+        }
+
+        @Test
+        fun renameAndMove() {
+            val text =
+                call(
+                        userA,
+                        UPDATE_NODE,
+                        "node_id" to notesInWork.id.value.toString(),
+                        "name" to "Work notes",
+                        "parent_path" to "Book",
+                    )
+                    .succeeds()
+
+            assertContains(text, "\"Book / Work notes\": renamed, moved.")
+        }
+
+        @Test
+        fun nothingToChange_fails() {
+            assertContains(
+                call(userA, UPDATE_NODE, "node_path" to "Book").fails(),
+                "Give completed, name",
+            )
+        }
+
+        @Test
+        fun userIsolation_userBCannotCompleteUserAsNode() {
+            val text =
+                call(
+                        userB,
+                        UPDATE_NODE,
+                        "node_id" to book.id.value.toString(),
+                        "completed" to true,
+                    )
+                    .fails()
+
+            assertContains(text, "No node with node_id")
+            assertFalse(ledger.node(userA, book.id).closed)
+        }
+    }
 }

@@ -73,6 +73,7 @@ class LedgerTools(
             LOG_CYCLE to ::logCycle,
             FILE_CYCLE to ::fileCycle,
             SET_ESTIMATE to ::setEstimate,
+            UPDATE_NODE to ::updateNode,
         )
 
     internal val definitions: List<ToolDefinition> = toolDefinitions
@@ -315,6 +316,52 @@ class LedgerTools(
         val done = summary.estimateProgress(node.id).getValue(mode).doneCycles
         return "Estimate for ${quoted(NodePaths(summary).path(node.id))}: ${mode.label} " +
             "$cycles cycles of ${formatMinutes(cycleMinutes)}. Done so far: $done of $cycles."
+    }
+
+    /** Marks a node done or open, renames it, or moves it. Nothing is ever deleted. */
+    private fun updateNode(userId: UserId, arguments: ToolArguments): String {
+        val summary = loadTree(userId)
+        val node = requireNode(summary, arguments)
+        val completed = arguments.boolean("completed")
+        val name = arguments.string("name")
+        val toRoot = arguments.boolean("to_root") ?: false
+        val parent = resolveNode(summary, arguments, "parent_id", "parent_path", required = false)
+        if (toRoot && parent != null) {
+            throw ToolInputException("Give parent_path or to_root, not both.")
+        }
+        val mask =
+            setOfNotNull(
+                NodeField.CLOSED.takeIf { completed != null },
+                NodeField.NAME.takeIf { name != null },
+                NodeField.PARENT_ID.takeIf { parent != null || toRoot },
+            )
+        if (mask.isEmpty()) {
+            throw ToolInputException("Give completed, name, parent_path, parent_id, or to_root.")
+        }
+        val updated =
+            ledger
+                .updateNode(
+                    userId,
+                    node.id,
+                    NodeUpdate(
+                        mask,
+                        name = name.orEmpty(),
+                        parentId = parent?.id,
+                        closed = completed ?: false,
+                    ),
+                )
+                .orFail()
+        val path = NodePaths(loadTree(userId)).path(updated.id)
+        val changes =
+            listOfNotNull(
+                name?.let { "renamed" },
+                (parent != null || toRoot).takeIf { it }?.let { "moved" },
+                completed?.let {
+                    if (it) "marked done, with every open node under it"
+                    else "reopened, with its done parents"
+                },
+            )
+        return "${quoted(path)}: ${changes.joinToString(", ")}. node_id ${updated.id.value}."
     }
 
     private fun loadTree(userId: UserId): LedgerSummary =
