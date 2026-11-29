@@ -11,3 +11,5 @@ import java.util.UUID
 
 /** The client's idempotency key for one create action. */
 @JvmInline value class RequestId(val value: UUID)
+
+@JvmInline value class EpisodeId(val value: UUID)

@@ -2,6 +2,7 @@ package io.focusledger.app
 
 import io.focusledger.core.account.AccountService
 import io.focusledger.core.account.AgentConnectionRepository
+import io.focusledger.core.episode.EpisodeService
 import io.focusledger.core.ledger.LedgerService
 import io.focusledger.grpc.LedgerGrpc
 import io.focusledger.grpc.SessionCookies
@@ -17,6 +18,7 @@ import java.time.Clock
 class AppServices(
     val ledger: LedgerService,
     val account: AccountService,
+    val episodes: EpisodeService,
     val agentConnections: AgentConnectionRepository,
     val clientMetadata: ClientMetadataSource,
     val browserSessions: BrowserSessions,
@@ -41,7 +43,13 @@ object FocusLedgerApp {
                 services.clock,
             )
         val tools = LedgerTools(services.ledger, services.account, services.clock)
-        val grpc = LedgerGrpc.service(services.ledger, services.account, services.sessionCookies)
+        val grpc =
+            LedgerGrpc.service(
+                services.ledger,
+                services.account,
+                services.episodes,
+                services.sessionCookies,
+            )
         val web = WebApp.fromDirectory(config.webDir, config.googleClientId)
         if (web == null) println("No web build in ${config.webDir}, so only the API is served.")
         return FocusLedgerServer.start(config.port, grpc, web) {

@@ -1,5 +1,5 @@
 /** The pages that have their own address (README "Addresses"). */
-export type View = "today" | "tree" | "report" | "settings";
+export type View = "today" | "tree" | "report" | "settings" | "episodes";
 
 export type Address = { view: View; taskId?: string };
 
@@ -19,6 +19,7 @@ export function parseAddress(pathname: string): Address | undefined {
   if (second !== undefined) return undefined;
   if (first === "settings") return { view: "settings" };
   if (first === "report") return { view: "report" };
+  if (first === "episodes") return { view: "episodes" };
   return undefined;
 }
 
@@ -34,5 +35,7 @@ export function pathOf(address: Address): string {
       return "/settings";
     case "report":
       return "/report";
+    case "episodes":
+      return "/episodes";
   }
 }

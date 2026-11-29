@@ -1,0 +1,453 @@
+import { create } from "@bufbuild/protobuf";
+import { FieldMaskSchema, timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { type FormEvent, useEffect, useState } from "react";
+import type { Ledger } from "../api/ledger";
+import { newRequestId } from "../api/requestId";
+import {
+  type Emotion,
+  type EpisodePb,
+  EpisodeTrigger,
+} from "../gen/focusledger/v1/model_pb";
+import {
+  formatShortDate,
+  localTimeString,
+  toPeriodPb,
+  weekRange,
+  zonedDateTimeToInstant,
+} from "../ledger/period";
+import type { TimerChip } from "../session/sessionTimer";
+import { ScreenHeader } from "../start/ScreenHeader";
+import { useNow } from "../useNow";
+import {
+  durationMinutes,
+  EMOTION_NAMES,
+  EMOTIONS,
+  emotionKey,
+  firstLine,
+  formatDuration,
+  openEpisode,
+  startOf,
+  TRIGGER_NAMES,
+  TRIGGERS,
+} from "./episodeModel";
+
+type Props = {
+  client: Ledger;
+  email: string;
+  timeZone: string;
+  onOpenStart: () => void;
+  onOpenTasks: () => void;
+  onOpenReport: () => void;
+  onOpenSettings: () => void;
+  onSignOut: () => void;
+  session?: { timer?: TimerChip; homeLabel: string };
+};
+
+type Detail = "intensity" | "trigger" | "helped" | "note";
+
+/** One detail's new value. A missing value clears the field. */
+type DetailValue = {
+  intensity?: number;
+  trigger?: EpisodeTrigger;
+  helped?: string;
+  note?: string;
+};
+
+/** The emotion episode log (docs/personal-features.md, "Episodes"). */
+export function EpisodesPage({
+  client,
+  email,
+  timeZone,
+  onOpenStart,
+  onOpenTasks,
+  onOpenReport,
+  onOpenSettings,
+  onSignOut,
+  session,
+}: Props) {
+  const now = useNow();
+  const [episodes, setEpisodes] = useState<EpisodePb[]>();
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<string>();
+  const [loads, setLoads] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    client
+      .listEpisodes({ period: toPeriodPb(weekRange(new Date(), timeZone)) })
+      .then(
+        (response) => current && setEpisodes(response.episodes),
+        (reason: unknown) => current && setError(String(reason)),
+      );
+    return () => {
+      current = false;
+    };
+  }, [client, timeZone, loads]);
+
+  const act = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await action();
+      setLoads((count) => count + 1);
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const start = (emotion: Emotion) =>
+    act(() => client.createEpisode({ requestId: newRequestId(), emotion }));
+
+  const end = (episode: EpisodePb) =>
+    act(() =>
+      client.updateEpisode({
+        episodeId: episode.id,
+        endedAt: timestampFromDate(new Date()),
+        updateMask: create(FieldMaskSchema, { paths: ["ended_at"] }),
+      }),
+    );
+
+  const saveDetail = (episode: EpisodePb, detail: Detail, value: DetailValue) =>
+    act(() =>
+      client.updateEpisode({
+        episodeId: episode.id,
+        ...value,
+        updateMask: create(FieldMaskSchema, { paths: [detail] }),
+      }),
+    );
+
+  const open = episodes && openEpisode(episodes);
+  const past = episodes?.filter((episode) => episode !== open) ?? [];
+
+  return (
+    <div className="tasks-page settings-page episodes-page" data-surface="page">
+      <ScreenHeader
+        now={now}
+        timeZone={timeZone}
+        email={email}
+        current="episodes"
+        onOpenHome={onOpenStart}
+        onOpenTasks={onOpenTasks}
+        onOpenReport={onOpenReport}
+        onOpenSettings={onOpenSettings}
+        onSignOut={onSignOut}
+        timer={session?.timer}
+        homeLabel={session?.homeLabel}
+      />
+      <main className="settings-main episodes-main">
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+        {episodes === undefined ? (
+          <p className="episodes-loading">Loading…</p>
+        ) : open ? (
+          <section
+            className="settings-card episode-open"
+            data-emotion={emotionKey(open.emotion)}
+            aria-labelledby="episode-open-title"
+          >
+            <p className="episode-eyebrow">Right now</p>
+            <h2 id="episode-open-title" className="episode-open-name">
+              {EMOTION_NAMES[open.emotion]}
+            </h2>
+            <p className="episode-open-since">
+              since {localTimeString(startOf(open), timeZone)} ·{" "}
+              {formatDuration(durationMinutes(open, now))}
+            </p>
+            <button
+              type="button"
+              className="episode-passed"
+              disabled={busy}
+              onClick={() => void end(open)}
+            >
+              It passed
+            </button>
+            <EpisodeDetails
+              episode={open}
+              onSave={(detail, value) => void saveDetail(open, detail, value)}
+            />
+          </section>
+        ) : (
+          <section className="settings-card" aria-labelledby="episode-start">
+            <div className="settings-card-head">
+              <h2 id="episode-start">How do you feel?</h2>
+              <p>
+                One tap starts an episode now. Add the why while it is fresh.
+              </p>
+            </div>
+            <div className="episode-emotions">
+              {EMOTIONS.map((emotion) => (
+                <button
+                  key={emotion}
+                  type="button"
+                  className="episode-emotion"
+                  data-emotion={emotionKey(emotion)}
+                  disabled={busy}
+                  onClick={() => void start(emotion)}
+                >
+                  {EMOTION_NAMES[emotion]}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {episodes !== undefined && (
+          <section className="settings-card" aria-labelledby="episode-week">
+            <div className="settings-card-head">
+              <h2 id="episode-week">This week</h2>
+              <p>
+                {past.length === 0
+                  ? "No episodes this week."
+                  : `${past.length} ${past.length === 1 ? "episode" : "episodes"}, ${formatDuration(
+                      past.reduce(
+                        (sum, episode) => sum + durationMinutes(episode, now),
+                        0,
+                      ),
+                    )} in all.`}
+              </p>
+            </div>
+            <ul className="episode-list">
+              {past.map((episode) => (
+                <li key={episode.id} data-emotion={emotionKey(episode.emotion)}>
+                  <button
+                    type="button"
+                    className="episode-row"
+                    aria-expanded={editing === episode.id}
+                    onClick={() =>
+                      setEditing((current) =>
+                        current === episode.id ? undefined : episode.id,
+                      )
+                    }
+                  >
+                    <span className="episode-dot" aria-hidden="true" />
+                    <span className="episode-row-main">
+                      <span className="episode-row-name">
+                        {EMOTION_NAMES[episode.emotion]}
+                      </span>
+                      {episode.note && (
+                        <span className="episode-row-note">
+                          {firstLine(episode.note)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="episode-row-when">
+                      {formatShortDate(startOf(episode), timeZone)}{" "}
+                      {localTimeString(startOf(episode), timeZone)}
+                      <span>
+                        {formatDuration(durationMinutes(episode, now))}
+                      </span>
+                    </span>
+                  </button>
+                  {editing === episode.id && (
+                    <EpisodeDetails
+                      episode={episode}
+                      onSave={(detail, value) =>
+                        void saveDetail(episode, detail, value)
+                      }
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {episodes !== undefined && (
+          <PastEpisodeForm
+            busy={busy}
+            timeZone={timeZone}
+            onSave={(emotion, startedAt, minutes, note) =>
+              act(() =>
+                client.createEpisode({
+                  requestId: newRequestId(),
+                  emotion,
+                  startedAt: timestampFromDate(startedAt),
+                  endedAt: timestampFromDate(
+                    new Date(startedAt.getTime() + minutes * 60_000),
+                  ),
+                  note,
+                }),
+              )
+            }
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function EpisodeDetails({
+  episode,
+  onSave,
+}: {
+  episode: EpisodePb;
+  onSave: (detail: Detail, value: DetailValue) => void;
+}) {
+  const [note, setNote] = useState(episode.note);
+  const [helped, setHelped] = useState(episode.helped);
+  return (
+    <div className="episode-details">
+      <label className="episode-field">
+        <span>Why?</span>
+        <textarea
+          rows={3}
+          value={note}
+          maxLength={4000}
+          placeholder="Type, or tap the microphone on the keyboard to dictate."
+          onChange={(event) => setNote(event.target.value)}
+          onBlur={() => note !== episode.note && onSave("note", { note })}
+        />
+      </label>
+      <fieldset className="episode-field">
+        <legend>Intensity</legend>
+        <div className="episode-chips">
+          {[1, 2, 3, 4, 5].map((level) => (
+            <button
+              key={level}
+              type="button"
+              aria-pressed={episode.intensity === level}
+              onClick={() =>
+                onSave(
+                  "intensity",
+                  episode.intensity === level ? {} : { intensity: level },
+                )
+              }
+            >
+              {level}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="episode-field">
+        <legend>Trigger</legend>
+        <div className="episode-chips">
+          {TRIGGERS.map((trigger) => (
+            <button
+              key={trigger}
+              type="button"
+              aria-pressed={episode.trigger === trigger}
+              onClick={() =>
+                onSave("trigger", {
+                  trigger:
+                    episode.trigger === trigger
+                      ? EpisodeTrigger.UNSPECIFIED
+                      : trigger,
+                })
+              }
+            >
+              {TRIGGER_NAMES[trigger]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <label className="episode-field">
+        <span>What helped</span>
+        <input
+          type="text"
+          value={helped}
+          maxLength={1000}
+          onChange={(event) => setHelped(event.target.value)}
+          onBlur={() =>
+            helped !== episode.helped && onSave("helped", { helped })
+          }
+        />
+      </label>
+    </div>
+  );
+}
+
+function PastEpisodeForm({
+  busy,
+  timeZone,
+  onSave,
+}: {
+  busy: boolean;
+  timeZone: string;
+  onSave: (
+    emotion: Emotion,
+    startedAt: Date,
+    minutes: number,
+    note: string,
+  ) => Promise<unknown>;
+}) {
+  const [emotion, setEmotion] = useState<Emotion>(EMOTIONS[0]!);
+  const [start, setStart] = useState("");
+  const [minutes, setMinutes] = useState("30");
+  const [note, setNote] = useState("");
+  const length = Number(minutes);
+  const valid =
+    start !== "" && Number.isInteger(length) && length >= 1 && length <= 1440;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!valid) return;
+    const [date, time] = start.split("T");
+    void onSave(
+      emotion,
+      zonedDateTimeToInstant(date!, time!, timeZone),
+      length,
+      note,
+    ).then(() => {
+      setStart("");
+      setNote("");
+    });
+  };
+  return (
+    <details className="settings-card episode-past">
+      <summary>Log a past episode</summary>
+      <form className="episode-details" onSubmit={submit}>
+        <label className="episode-field">
+          <span>Emotion</span>
+          <select
+            value={emotion}
+            onChange={(event) => setEmotion(Number(event.target.value))}
+          >
+            {EMOTIONS.map((option) => (
+              <option key={option} value={option}>
+                {EMOTION_NAMES[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="episode-field">
+          <span>Started</span>
+          <input
+            type="datetime-local"
+            value={start}
+            onChange={(event) => setStart(event.target.value)}
+          />
+        </label>
+        <label className="episode-field">
+          <span>Minutes</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={1440}
+            value={minutes}
+            onChange={(event) => setMinutes(event.target.value)}
+          />
+        </label>
+        <label className="episode-field">
+          <span>Why?</span>
+          <textarea
+            rows={2}
+            value={note}
+            maxLength={4000}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </label>
+        <button
+          type="submit"
+          className="episode-save"
+          disabled={busy || !valid}
+        >
+          Save
+        </button>
+      </form>
+    </details>
+  );
+}

@@ -10,6 +10,7 @@ import com.linecorp.armeria.common.MediaType
 import com.linecorp.armeria.common.RequestHeaders
 import io.focusledger.grpc.SessionCookies
 import io.focusledger.mcp.FakeAccounts
+import io.focusledger.mcp.FakeEpisodes
 import io.focusledger.mcp.FakeLedger
 import io.focusledger.mcp.oauth.BrowserSessions
 import io.focusledger.mcp.oauth.ClientLookup
@@ -51,12 +52,15 @@ class WebAppServerTest {
             )
         )
 
+    private val accounts = FakeAccounts()
+
     private val server =
         FocusLedgerApp.start(
             config,
             AppServices(
                 ledger = FakeLedger(clock),
-                account = FakeAccounts(),
+                account = accounts,
+                episodes = FakeEpisodes(clock, accounts),
                 agentConnections = InMemoryAgentConnections(clock),
                 clientMetadata = ClientMetadataSource { ClientLookup.Invalid("unused") },
                 browserSessions = BrowserSessions { null },

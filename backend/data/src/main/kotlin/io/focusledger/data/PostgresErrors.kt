@@ -21,6 +21,7 @@ internal object PostgresErrors {
     private const val LOOP_MESSAGE = "cannot move under its own descendant"
     private const val MINUTES_MESSAGE = "minutes can only grow"
     private const val FILED_MESSAGE = "is already filed"
+    private const val ENDED_MESSAGE = "has already ended"
 
     private val byConstraint: Map<String, ServiceError> =
         mapOf(
@@ -28,6 +29,7 @@ internal object PostgresErrors {
             "node_user_id_parent_id_fkey" to ServiceError.NotFound(Resource.NODE, "parent_id"),
             "cycle_user_id_node_id_fkey" to ServiceError.NotFound(Resource.NODE, "node_id"),
             "node_check" to ServiceError.FailedPrecondition(Rule.MOVE_UNDER_OWN_DESCENDANT),
+            "episode_one_open" to ServiceError.FailedPrecondition(Rule.SECOND_OPEN_EPISODE),
         )
 
     private val byTriggerMessage: Map<String, ServiceError> =
@@ -35,6 +37,7 @@ internal object PostgresErrors {
             LOOP_MESSAGE to ServiceError.FailedPrecondition(Rule.MOVE_UNDER_OWN_DESCENDANT),
             MINUTES_MESSAGE to ServiceError.FailedPrecondition(Rule.MINUTES_DECREASE),
             FILED_MESSAGE to ServiceError.FailedPrecondition(Rule.CYCLE_ALREADY_FILED),
+            ENDED_MESSAGE to ServiceError.FailedPrecondition(Rule.EPISODE_ALREADY_ENDED),
         )
 
     /** Runs [block], and returns a known rule error as a [ServiceResult.Failure]. */

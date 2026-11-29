@@ -14,6 +14,7 @@ describe("addresses", () => {
       },
     ],
     ["/settings", { view: "settings" }],
+    ["/episodes", { view: "episodes" }],
     ["/report", { view: "report" }],
   ])("parseAddress_%s_isItsPage", (path, address) => {
     expect(parseAddress(path)).toEqual(address);

@@ -21,6 +21,7 @@ internal fun ServiceError.agentMessage(): String =
                     "No node found for $field. Call list_nodes to see the node paths."
                 ServiceError.Resource.CYCLE ->
                     "No cycle found for $field. Call list_nodes to see the Inbox cycles and their IDs."
+                ServiceError.Resource.EPISODE -> "No episode found for $field."
             }
         is ServiceError.PermissionDenied -> FEATURE_NOT_ENABLED
         is ServiceError.FailedPrecondition ->
@@ -32,5 +33,8 @@ internal fun ServiceError.agentMessage(): String =
                     "The cycle is already filed to a node. A cycle is filed once."
                 ServiceError.Rule.MOVE_UNDER_OWN_DESCENDANT ->
                     "A node cannot move under its own descendant."
+                ServiceError.Rule.SECOND_OPEN_EPISODE ->
+                    "An episode is already open. End it before you start another."
+                ServiceError.Rule.EPISODE_ALREADY_ENDED -> "The episode has already ended."
             }
     }

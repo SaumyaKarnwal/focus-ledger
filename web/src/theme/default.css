@@ -109,6 +109,20 @@
   --accent-tint: rgb(94 68 89 / 0.07);
   --switch-knob: var(--white);
 
+  /* Episodes: one mark and one soft fill per emotion */
+  --emotion-overwhelmed: var(--mark-aubergine);
+  --emotion-overwhelmed-soft: rgb(155 116 160 / 0.14);
+  --emotion-anxious: var(--mark-winter);
+  --emotion-anxious-soft: rgb(91 127 140 / 0.14);
+  --emotion-angry: var(--rose-600);
+  --emotion-angry-soft: rgb(168 94 107 / 0.13);
+  --emotion-upset: var(--mark-rose);
+  --emotion-upset-soft: rgb(196 127 134 / 0.14);
+  --emotion-hurt: var(--aubergine-600);
+  --emotion-hurt-soft: rgb(94 68 89 / 0.1);
+  --emotion-sad: var(--mark-sage);
+  --emotion-sad-soft: rgb(111 167 161 / 0.15);
+
   /* Dialog: task picker, bell, new task, edit task */
   --dialog-bg: var(--plum-50);
   --dialog-header-bg: var(--plum-100);

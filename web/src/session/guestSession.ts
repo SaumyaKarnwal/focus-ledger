@@ -15,3 +15,11 @@ export const GuestContext = createContext<{ onSignIn: () => void } | undefined>(
 export const ReauthContext = createContext<
   { onSignInAgain: () => void; onKeepGoing: () => void } | undefined
 >(undefined);
+
+/**
+ * Set for an account with the episodes flag: the header then links the
+ * Episodes page (docs/personal-features.md).
+ */
+export const EpisodesNavContext = createContext<(() => void) | undefined>(
+  undefined,
+);

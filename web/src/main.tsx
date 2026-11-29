@@ -21,6 +21,7 @@ import "./styles/tasksPage.css";
 import "./styles/taskPage.css";
 import "./styles/settingsPage.css";
 import "./styles/report.css";
+import "./styles/episodes.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -71,3 +71,37 @@ message NodePb {
   repeated CyclePb cycles = 6;
   google.protobuf.Timestamp created_at = 7;
 }
+
+enum Emotion {
+  EMOTION_UNSPECIFIED = 0;
+  EMOTION_OVERWHELMED = 1;
+  EMOTION_ANGRY = 2;
+  EMOTION_SAD = 3;
+  EMOTION_UPSET = 4;
+  EMOTION_HURT = 5;
+  EMOTION_ANXIOUS = 6;
+}
+
+enum EpisodeTrigger {
+  EPISODE_TRIGGER_UNSPECIFIED = 0;
+  EPISODE_TRIGGER_EXCLUSION = 1;
+  EPISODE_TRIGGER_CRITICISM = 2;
+  EPISODE_TRIGGER_APPROVAL = 3;
+  EPISODE_TRIGGER_WORK_PRESSURE = 4;
+  EPISODE_TRIGGER_OTHER = 5;
+}
+
+// One emotional episode (feature flag "episodes").
+message EpisodePb {
+  string id = 1;
+  Emotion emotion = 2;
+  google.protobuf.Timestamp started_at = 3;
+  // Unset means the episode is open.
+  google.protobuf.Timestamp ended_at = 4;
+  optional int32 intensity = 5;
+  // Unspecified means no trigger was given.
+  EpisodeTrigger trigger = 6;
+  string helped = 7;
+  string note = 8;
+  google.protobuf.Timestamp created_at = 9;
+}

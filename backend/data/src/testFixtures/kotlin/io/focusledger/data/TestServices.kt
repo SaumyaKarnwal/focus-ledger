@@ -8,6 +8,7 @@ import io.focusledger.core.account.Feature
 import io.focusledger.core.account.IdentityVerifier
 import io.focusledger.core.account.SignInCredential
 import io.focusledger.core.account.VerifiedIdentity
+import io.focusledger.core.episode.CoreEpisodeService
 import io.focusledger.core.ledger.CoreLedgerService
 import io.focusledger.core.ledger.CreateNode
 import io.focusledger.core.ledger.Node
@@ -40,6 +41,8 @@ class TestServices(val clock: TestClock = TestClock()) {
     val features = JooqFeatureRepository(TestDatabase.app)
 
     val ledger = CoreLedgerService(nodes, cycles, transactor, clock, features)
+    val episodeRows = JooqEpisodeRepository(TestDatabase.app)
+    val episodes = CoreEpisodeService(episodeRows, features, clock)
 
     val account =
         CoreAccountService(
