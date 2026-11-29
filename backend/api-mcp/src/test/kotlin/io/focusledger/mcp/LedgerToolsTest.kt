@@ -799,15 +799,12 @@ class LedgerToolsTest {
         }
 
         @Test
-        fun filedCycle_cannotBeFiledAgain() {
+        fun filedCycle_canBeFiledAgain() {
             val filed = loggedCycle(userA, book, FocusMode.SHALLOW, "2026-11-01T07:30:00Z", 25)
 
-            assertContains(
-                call(userA, FILE_CYCLE, "cycle_id" to filed.id.value, "node_path" to "Work")
-                    .fails(),
-                "The cycle is already filed to a node. A cycle is filed once.",
-            )
-            assertEquals(book.id, ledger.cyclesOf(userA).single().nodeId)
+            call(userA, FILE_CYCLE, "cycle_id" to filed.id.value, "node_path" to "Work").succeeds()
+
+            assertEquals(work.id, ledger.cyclesOf(userA).single().nodeId)
         }
 
         @Test
@@ -1184,6 +1181,64 @@ class LedgerToolsTest {
 
             assertContains(text, "No node with node_id")
             assertFalse(ledger.node(userA, book.id).closed)
+        }
+    }
+
+    @Nested
+    inner class EditAndDeleteCycles {
+        @Test
+        fun updateCycle_changesModeMinutesAndNode() {
+            val cycle = loggedCycle(userA, book, FocusMode.SHALLOW, "2026-11-01T07:30:00Z", 25)
+
+            val text =
+                call(
+                        userA,
+                        UPDATE_CYCLE,
+                        "cycle_id" to cycle.id.value,
+                        "mode" to "deep_focus",
+                        "minutes" to 40,
+                        "inbox" to true,
+                    )
+                    .succeeds()
+
+            val edited = ledger.cyclesOf(userA).single()
+            assertEquals(FocusMode.DEEP_FOCUS, edited.mode)
+            assertEquals(40, edited.minutes)
+            assertNull(edited.nodeId)
+            assertContains(text, "Updated: 40m of Deep Focus in the Inbox")
+        }
+
+        @Test
+        fun updateCycle_withNothingToChange_fails() {
+            val cycle = loggedCycle(userA, book, FocusMode.SHALLOW, "2026-11-01T07:30:00Z", 25)
+
+            assertContains(
+                call(userA, UPDATE_CYCLE, "cycle_id" to cycle.id.value).fails(),
+                "Give node_path",
+            )
+        }
+
+        @Test
+        fun deleteCycle_removesIt_andIsolatesUsers() {
+            val cycle = loggedCycle(userA, book, FocusMode.SHALLOW, "2026-11-01T07:30:00Z", 25)
+
+            assertContains(
+                call(userB, DELETE_CYCLE, "cycle_id" to cycle.id.value).fails(),
+                "No cycle found",
+            )
+            assertEquals(1, ledger.cyclesOf(userA).size)
+            assertContains(
+                call(userA, DELETE_CYCLE, "cycle_id" to cycle.id.value).succeeds(),
+                "Deleted the cycle.",
+            )
+            assertTrue(ledger.cyclesOf(userA).isEmpty())
+        }
+
+        @Test
+        fun listCycles_showsTheCycleId() {
+            val cycle = loggedCycle(userA, book, FocusMode.SHALLOW, "2026-11-01T07:30:00Z", 25)
+
+            assertContains(call(userA, LIST_CYCLES).succeeds(), "cycle_id ${cycle.id.value}")
         }
     }
 }

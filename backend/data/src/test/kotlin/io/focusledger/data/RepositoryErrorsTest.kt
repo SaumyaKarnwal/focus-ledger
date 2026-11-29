@@ -32,7 +32,7 @@ class RepositoryErrorsTest {
     }
 
     @Test
-    fun cycleUpdate_minutesDecrease_isMinutesDecrease() {
+    fun cycleUpdate_minutesDecrease_isAnEdit() {
         val cycle =
             services.ledger
                 .createCycle(
@@ -54,11 +54,11 @@ class RepositoryErrorsTest {
                 CycleUpdate(setOf(CycleField.MINUTES), minutes = 10),
             )
 
-        assertFailure(ServiceError.FailedPrecondition(Rule.MINUTES_DECREASE), result)
+        assertEquals(10, result.value().minutes)
     }
 
     @Test
-    fun cycleUpdate_refile_isCycleAlreadyFiled() {
+    fun cycleUpdate_refile_movesTheCycle() {
         val first = services.newNode(userId)
         val second = services.newNode(userId)
         val cycle =
@@ -82,7 +82,7 @@ class RepositoryErrorsTest {
                 CycleUpdate(setOf(CycleField.NODE_ID), nodeId = second.id),
             )
 
-        assertFailure(ServiceError.FailedPrecondition(Rule.CYCLE_ALREADY_FILED), result)
+        assertEquals(second.id, result.value().nodeId)
     }
 
     @Test

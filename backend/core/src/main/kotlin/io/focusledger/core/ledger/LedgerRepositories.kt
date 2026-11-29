@@ -76,9 +76,12 @@ interface CycleRepository {
     fun findRunning(userId: UserId): Cycle?
 
     /**
-     * Changes the fields in the update mask. A missing cycle gives `NotFound(CYCLE, "cycle_id")`,
-     * and a missing node to file to gives `NotFound(NODE, "node_id")`. The guard trigger's errors
-     * give `FailedPrecondition` with `MINUTES_DECREASE` or `CYCLE_ALREADY_FILED`.
+     * Changes the fields in the update mask. A missing or deleted cycle gives `NotFound(CYCLE,
+     * "cycle_id")`, and a missing node to file to gives `NotFound(NODE, "node_id")`. Every read
+     * skips deleted cycles.
      */
     fun update(userId: UserId, cycleId: CycleId, update: CycleUpdate): ServiceResult<Cycle>
+
+    /** Sets `deleted_at` once. False when this user has no such cycle that is not deleted. */
+    fun delete(userId: UserId, cycleId: CycleId): Boolean
 }

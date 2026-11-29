@@ -208,6 +208,12 @@ export function createLedgerRules(
     updateEpisode: noEpisodes,
     listEpisodes: noEpisodes,
     deleteEpisode: noEpisodes,
+    deleteCycle() {
+      throw new ConnectError(
+        "Sign in to edit or delete entries.",
+        Code.Unimplemented,
+      );
+    },
     createShortcutToken: noEpisodes,
     getShortcutToken: noEpisodes,
     revokeShortcutToken: noEpisodes,

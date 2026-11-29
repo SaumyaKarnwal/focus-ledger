@@ -55,7 +55,11 @@ class JooqCycleRepository(private val database: LedgerDatabase) : CycleRepositor
         database
             .dsl()
             .selectFrom(CYCLE)
-            .where(CYCLE.USER_ID.eq(userId.value), CYCLE.ID.eq(cycleId.value))
+            .where(
+                CYCLE.USER_ID.eq(userId.value),
+                CYCLE.ID.eq(cycleId.value),
+                CYCLE.DELETED_AT.isNull,
+            )
             .fetchOne()
             ?.toCore()
 
@@ -63,7 +67,11 @@ class JooqCycleRepository(private val database: LedgerDatabase) : CycleRepositor
         database
             .dsl()
             .selectFrom(CYCLE)
-            .where(CYCLE.USER_ID.eq(userId.value), CYCLE.MINUTES.isNull)
+            .where(
+                CYCLE.USER_ID.eq(userId.value),
+                CYCLE.MINUTES.isNull,
+                CYCLE.DELETED_AT.isNull,
+            )
             .fetchOne()
             ?.toCore()
 
@@ -76,15 +84,33 @@ class JooqCycleRepository(private val database: LedgerDatabase) : CycleRepositor
             buildMap<org.jooq.Field<*>, Any?> {
                 if (CycleField.MINUTES in update.mask) put(CYCLE.MINUTES, update.minutes)
                 if (CycleField.NODE_ID in update.mask) put(CYCLE.NODE_ID, update.nodeId?.value)
+                if (CycleField.MODE in update.mask) put(CYCLE.MODE, update.mode?.toDb())
+                if (CycleField.STARTED_AT in update.mask) put(CYCLE.STARTED_AT, update.startedAt)
             }
         database
             .dsl()
             .update(CYCLE)
             .set(changes)
-            .where(CYCLE.USER_ID.eq(userId.value), CYCLE.ID.eq(cycleId.value))
+            .where(
+                CYCLE.USER_ID.eq(userId.value),
+                CYCLE.ID.eq(cycleId.value),
+                CYCLE.DELETED_AT.isNull,
+            )
             .returning()
             .fetchOne()
             ?.let { ServiceResult.Success(it.toCore()) }
             ?: ServiceResult.Failure(ServiceError.NotFound(ServiceError.Resource.CYCLE, "cycle_id"))
     }
+
+    override fun delete(userId: UserId, cycleId: CycleId): Boolean =
+        database
+            .dsl()
+            .update(CYCLE)
+            .set(CYCLE.DELETED_AT, org.jooq.impl.DSL.currentInstant())
+            .where(
+                CYCLE.USER_ID.eq(userId.value),
+                CYCLE.ID.eq(cycleId.value),
+                CYCLE.DELETED_AT.isNull,
+            )
+            .execute() == 1
 }

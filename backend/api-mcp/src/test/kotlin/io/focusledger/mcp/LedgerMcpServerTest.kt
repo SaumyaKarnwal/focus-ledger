@@ -127,6 +127,8 @@ class LedgerMcpServerTest {
                 FILE_CYCLE,
                 SET_ESTIMATE,
                 UPDATE_NODE,
+                UPDATE_CYCLE,
+                DELETE_CYCLE,
                 LIST_FEATURES,
                 LIST_CYCLES,
                 LOG_EPISODE,

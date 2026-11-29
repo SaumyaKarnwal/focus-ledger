@@ -129,7 +129,7 @@ class JooqNodeRepository(private val database: LedgerDatabase) : NodeRepository 
             } ?: DSL.noCondition()
         val cycles =
             dsl.selectFrom(CYCLE)
-                .where(CYCLE.USER_ID.eq(userId.value), inPeriodOrRunning)
+                .where(CYCLE.USER_ID.eq(userId.value), CYCLE.DELETED_AT.isNull, inPeriodOrRunning)
                 .orderBy(CYCLE.STARTED_AT, CYCLE.ID)
                 .fetch()
                 .map { it.toCore() }

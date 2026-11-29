@@ -76,7 +76,7 @@ A stopwatch cycle counts up. It has no planned length and no bell. Pause and res
 - `ledger.cycle.planned_minutes` drops `NOT NULL`. The check becomes `planned_minutes IS NULL OR planned_minutes BETWEEN 1 AND 1440`.
 - `NULL` means a stopwatch cycle. A hand entry always has a planned length, so `NULL` only comes from a stopwatch Start.
 - `cycle_guard` already compares `planned_minutes` with `IS DISTINCT FROM`, so a `NULL` stays fixed. A test checks that `NULL → 50` and `50 → NULL` fail.
-- I-1 holds: Stop sets `minutes` once, and the other columns never change. I-2 holds: the row, with its mode and node, is written at Start.
+- I-2 holds: the row, with its mode and node, is written at Start. The planned minutes never change, also under the 2026-11-29 edit rule (`schema.md`, decision 3).
 
 ### Wire
 

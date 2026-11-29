@@ -46,6 +46,8 @@ flowchart TD
 | `list_cycles` | One line per cycle in a period, optionally under one node | "List my Studio sessions this week" |
 | `log_episode` | Starts an episode now, or logs a past one (flag `episodes`) | "Log that I felt anxious at 3 PM for 40 minutes" |
 | `end_episode` | Ends the open episode (flag `episodes`) | "It passed. Walking helped." |
+| `update_cycle` | Corrects a cycle: node (or Inbox), mode, start, minutes | "That cycle was execution, not deep focus" |
+| `delete_cycle` | Deletes a cycle; it no longer counts in any total | "Delete the cycles I logged by mistake" |
 | `delete_episode` | Hides an episode (flag `episodes`) | "Delete the episode I logged by mistake" |
 | `list_episodes` | The episodes in a period, with counts per emotion, trigger, and part of day (flag `episodes`) | "How many episodes this week?" |
 

@@ -11,6 +11,7 @@ import io.focusledger.core.ledger.Cycle
 import io.focusledger.core.ledger.CycleField
 import io.focusledger.core.ledger.CycleUpdate
 import io.focusledger.core.ledger.FocusMode
+import io.focusledger.core.ledger.ListNodesQuery
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -220,7 +221,7 @@ class CycleServiceTest {
     }
 
     @Test
-    fun minutesDecrease_isRejected() {
+    fun minutesDecrease_isAnEdit() {
         val cycle = start()
         stop(cycle.id, 50)
 
@@ -231,7 +232,7 @@ class CycleServiceTest {
                 CycleUpdate(setOf(CycleField.MINUTES), minutes = 49),
             )
 
-        assertFailure(ServiceError.FailedPrecondition(Rule.MINUTES_DECREASE), result)
+        assertEquals(49, result.value().minutes)
     }
 
     @Test
@@ -293,7 +294,7 @@ class CycleServiceTest {
     }
 
     @Test
-    fun refilingToOtherNode_isRejected() {
+    fun refilingToOtherNode_movesTheCycle() {
         val first = services.newNode(userId)
         val second = services.newNode(userId)
         val cycle = handEntry()
@@ -306,7 +307,47 @@ class CycleServiceTest {
                 CycleUpdate(setOf(CycleField.NODE_ID), nodeId = second.id),
             )
 
-        assertFailure(ServiceError.FailedPrecondition(Rule.CYCLE_ALREADY_FILED), result)
+        assertEquals(second.id, result.value().nodeId)
+    }
+
+    @Test
+    fun delete_hidesTheCycleFromListNodes_andFreesTheRunningSlot() {
+        val running = start()
+
+        ledger.deleteCycle(userId, running.id).value()
+
+        val tree =
+            ledger.listNodes(userId, ListNodesQuery(includeClosed = true, period = null)).value()
+        assertEquals(emptyList<Any>(), tree.inboxCycles)
+        assertEquals(null, ledger.getRunningCycle(userId).value())
+        start()
+        assertFailure(
+            ServiceError.NotFound(ServiceError.Resource.CYCLE, "cycle_id"),
+            ledger.deleteCycle(userId, running.id),
+        )
+        assertFailure(
+            ServiceError.NotFound(ServiceError.Resource.CYCLE, "cycle_id"),
+            ledger.updateCycle(
+                userId,
+                running.id,
+                CycleUpdate(setOf(CycleField.MINUTES), minutes = 5),
+            ),
+        )
+    }
+
+    @Test
+    fun delete_cycleOfAnotherUser_isNotFoundAndKeepsIt() {
+        val cycle = handEntry()
+        val other = services.newUser()
+
+        assertFailure(
+            ServiceError.NotFound(ServiceError.Resource.CYCLE, "cycle_id"),
+            ledger.deleteCycle(other, cycle.id),
+        )
+        assertEquals(
+            cycle,
+            ledger.listNodes(userId, ListNodesQuery(true, null)).value().inboxCycles.single(),
+        )
     }
 
     @Test

@@ -1,4 +1,12 @@
-import { type DragEvent, useCallback, useEffect, useState } from "react";
+import {
+  type DragEvent,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { updateCycleRequest } from "../taskPage/cycleEdit";
+import { GuestContext } from "../session/guestSession";
 import type { Ledger } from "../api/ledger";
 import { withRetry } from "../api/retry";
 import type { CyclePb, NodePb } from "../gen/focusledger/v1/model_pb";
@@ -75,6 +83,7 @@ export function TasksPage({
   session,
 }: Props) {
   const now = useNow(30_000);
+  const guest = useContext(GuestContext) !== undefined;
   // Completed tasks are listed too, muted.
   const { nodes, loadError, reload } = useListNodes(
     client,
@@ -267,6 +276,19 @@ export function TasksPage({
                   updateMask: { paths: ["estimates"] },
                 }),
               )
+            }
+            onEditCycle={
+              guest
+                ? undefined
+                : (edit) => {
+                    const request = updateCycleRequest(edit);
+                    void write(() => client.updateCycle(request));
+                  }
+            }
+            onDeleteCycle={
+              guest
+                ? undefined
+                : (cycleId) => void write(() => client.deleteCycle({ cycleId }))
             }
           />
         </main>

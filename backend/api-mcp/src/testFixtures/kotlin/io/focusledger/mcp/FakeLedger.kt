@@ -206,27 +206,33 @@ class FakeLedger(
         var cycle = cycles[index].row
         if (CycleField.MINUTES in update.mask) {
             val minutes = update.minutes ?: return invalid("minutes", "is required")
-            if (cycle.minutes != null && minutes < cycle.minutes!!) {
-                return ServiceResult.Failure(
-                    ServiceError.FailedPrecondition(ServiceError.Rule.MINUTES_DECREASE)
-                )
-            }
             cycle = cycle.copy(minutes = minutes)
         }
         if (CycleField.NODE_ID in update.mask) {
-            val nodeId = update.nodeId ?: return invalid("node_id", "is required")
-            if (findNode(userId, nodeId) == null)
+            val nodeId = update.nodeId
+            if (nodeId != null && findNode(userId, nodeId) == null)
                 return notFound(ServiceError.Resource.NODE, "node_id")
-            if (cycle.nodeId != null) {
-                return ServiceResult.Failure(
-                    ServiceError.FailedPrecondition(ServiceError.Rule.CYCLE_ALREADY_FILED)
-                )
-            }
             cycle = cycle.copy(nodeId = nodeId)
+        }
+        if (CycleField.MODE in update.mask) {
+            cycle = cycle.copy(mode = update.mode ?: return invalid("mode", "is required"))
+        }
+        if (CycleField.STARTED_AT in update.mask) {
+            cycle =
+                cycle.copy(
+                    startedAt = update.startedAt ?: return invalid("started_at", "is required")
+                )
         }
         cycles[index] = cycles[index].copy(row = cycle)
         return ServiceResult.Success(cycle)
     }
+
+    override fun deleteCycle(userId: UserId, cycleId: CycleId): ServiceResult<Unit> =
+        if (cycles.removeIf { it.userId == userId && it.row.id == cycleId }) {
+            ServiceResult.Success(Unit)
+        } else {
+            notFound(ServiceError.Resource.CYCLE, "cycle_id")
+        }
 
     override fun getRunningCycle(userId: UserId): ServiceResult<Cycle?> =
         ServiceResult.Success(cyclesOf(userId).firstOrNull { it.minutes == null })

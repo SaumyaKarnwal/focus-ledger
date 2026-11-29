@@ -56,14 +56,14 @@ Split into more services only when a real trigger appears: a second team, a work
 
 ## RPCs
 
-17 RPCs in `LedgerService`, grouped by section. Seven of them belong to the flagged personal features. Each one earns its place. There is no RPC per screen and no RPC per action.
+18 RPCs in `LedgerService`, grouped by section. Seven of them belong to the flagged personal features. Each one earns its place. There is no RPC per screen and no RPC per action.
 
 | Section | RPCs |
 |---|---|
 | Account | `SignIn`, `SignOut`, `GetAccount` |
 | Settings | `GetSettings`, `UpdateSettings` |
 | Nodes | `CreateNode`, `UpdateNode`, `ListNodes` |
-| Cycles | `CreateCycle`, `UpdateCycle` |
+| Cycles | `CreateCycle`, `UpdateCycle`, `DeleteCycle` |
 | Episodes (flag `episodes`) | `CreateEpisode`, `UpdateEpisode`, `ListEpisodes`, `DeleteEpisode` |
 | Shortcut token (flag `shortcut_token`) | `CreateShortcutToken`, `GetShortcutToken`, `RevokeShortcutToken` |
 
@@ -127,7 +127,7 @@ How the old actions map:
 | File an Inbox cycle | `UpdateCycle`, mask `node_id` |
 | Pause | none. Pause lives in the UI. |
 
-There is no delete. The server rejects a change that breaks the cycle rules: minutes set once and only grow, filing once, mode and start fixed.
+`UpdateCycle` can also correct a logged cycle (`mode`, `started_at`, `minutes`, `node_id`), and `DeleteCycle` hides one (`schema.md`, decision 3). The planned minutes never change.
 
 ### How the screens use `ListNodes`
 
@@ -243,6 +243,7 @@ service LedgerService {
   // Cycles
   rpc CreateCycle(CreateCycleRequest) returns (CreateCycleResponse);
   rpc UpdateCycle(UpdateCycleRequest) returns (UpdateCycleResponse);
+  rpc DeleteCycle(DeleteCycleRequest) returns (DeleteCycleResponse);
 
   // Episodes (feature flag "episodes")
   rpc CreateEpisode(CreateEpisodeRequest) returns (CreateEpisodeResponse);
@@ -504,18 +505,27 @@ message CreateCycleResponse {
 #### `UpdateCycle`
 
 ```protobuf
-// Paths in update_mask: "minutes" (Stop or extension; minutes can only grow)
-// and "node_id" (filing an Inbox cycle, once).
+// Paths in update_mask: "minutes" (Stop, or an edit of a logged cycle), "node_id" (unset moves the
+// cycle to the Inbox), "mode", and "started_at" (only on a logged cycle).
 message UpdateCycleRequest {
   string cycle_id = 1;
   optional int32 minutes = 2;
   optional string node_id = 3;
   google.protobuf.FieldMask update_mask = 4;
+  FocusMode mode = 5;
+  google.protobuf.Timestamp started_at = 6;
 }
 
 message UpdateCycleResponse {
   CyclePb cycle = 1;
 }
+
+// Hides the cycle from every list and total. The row stays.
+message DeleteCycleRequest {
+  string cycle_id = 1;
+}
+
+message DeleteCycleResponse {}
 ```
 
 ### Personal feature messages

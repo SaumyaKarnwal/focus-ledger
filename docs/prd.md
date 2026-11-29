@@ -38,7 +38,7 @@ Four objects. Everything in the product is a view onto these.
 
 Rules that hold everywhere. A violation anywhere is a bug, not a variation.
 
-**I-1 — The log is append-only.** A cycle, once written, is never edited. Not its mode, not its node, not its duration, not its time. A cycle may be **deleted**; it may not be amended. Deleting leaves a ledger that was never silently rewritten.
+**I-1 — The log is corrected only by the user.** Changed on 2026-11-29 at the owner's request: the user can edit a logged cycle's node, mode, start, and minutes, or delete it. Nothing changes a cycle by itself, and a delete hides the row without removing it (`schema.md`, decision 3).
 
 **I-2 — Mode and node are bound before the clock starts.** Neither can be chosen or changed after. If the work turns out to be something else, you stop the cycle and start another — two honest rows rather than one edited row.
 

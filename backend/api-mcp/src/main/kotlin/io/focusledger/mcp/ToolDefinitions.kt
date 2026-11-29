@@ -25,6 +25,8 @@ internal const val END_EPISODE = "end_episode"
 internal const val LIST_EPISODES = "list_episodes"
 internal const val UPDATE_NODE = "update_node"
 internal const val DELETE_EPISODE = "delete_episode"
+internal const val UPDATE_CYCLE = "update_cycle"
+internal const val DELETE_CYCLE = "delete_cycle"
 
 // The agent's model reads these descriptions on every turn, so they stay short.
 internal val toolDefinitions: List<ToolDefinition> =
@@ -163,6 +165,30 @@ internal val toolDefinitions: List<ToolDefinition> =
                     boolean("to_root", "True moves it to the top level.")
                 },
             required = emptyList(),
+            readOnly = false,
+        ),
+        ToolDefinition(
+            name = UPDATE_CYCLE,
+            description =
+                "Corrects a cycle: its node (or inbox), mode, start, or minutes. Get a yes first.",
+            properties =
+                properties {
+                    string("cycle_id", "The cycle_id from list_cycles or list_nodes.")
+                    node()
+                    boolean("inbox", "True moves the cycle to the Inbox.")
+                    string("mode", "The new mode: deep_focus, execution, or shallow.")
+                    string("start", "The new start, ISO 8601. Only for a logged cycle.")
+                    integer("minutes", "The new length, 1 to 1440.")
+                    timeZone()
+                },
+            required = listOf("cycle_id"),
+            readOnly = false,
+        ),
+        ToolDefinition(
+            name = DELETE_CYCLE,
+            description = "Deletes a cycle: it no longer counts in any total. Get a yes first.",
+            properties = properties { string("cycle_id", "The cycle_id from list_cycles.") },
+            required = listOf("cycle_id"),
             readOnly = false,
         ),
         ToolDefinition(

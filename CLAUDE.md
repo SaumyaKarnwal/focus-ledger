@@ -89,7 +89,7 @@ After `corepack enable`, plain `pnpm` works in place of `corepack pnpm`. Each wo
 1. **The user comes from the session or the token, never from a request field.**
 2. **Every query filters by that `user_id`.** Never read or write a row by `id` alone.
 3. **Another user's ID returns `NOT_FOUND`.** Each RPC has a test for this.
-4. **A cycle allows exactly three changes:** Stop sets `minutes` once, an extension adds minutes (never fewer), and filing sets `node_id` once on an Inbox cycle. Mode, start, and planned minutes never change.
+4. **A cycle can be corrected, never rewritten in secret:** Stop sets `minutes`, and the user can later edit a logged cycle's node, mode, start, and minutes, or delete it (V7, owner decision 2026-11-29). The planned minutes never change, and logged minutes never go back to NULL. A delete sets `deleted_at`; every read skips deleted rows.
 5. **Nothing is deleted.** The runtime database role has no `DELETE`.
 6. **All times are UTC.** The server has no time-zone logic. The browser sends UTC ranges, and MCP tools take a `time_zone`.
 7. **Every `Update*` request needs an `update_mask`.** A missing or empty mask returns `INVALID_ARGUMENT`.

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { CycleEdit } from "./cycleEdit";
+import { EntriesCard } from "./EntriesCard";
 import type { EstimatePb, SettingsPb } from "../gen/focusledger/v1/model_pb";
 import { type ByMode, LOGGED_MODES, type LoggedMode } from "../ledger/rollup";
 import { modeKey } from "../modes/modes";
@@ -41,6 +43,9 @@ type Props = {
   onSetCompleted: (completed: boolean) => void;
   /** Resolves true when the write succeeded. */
   onSaveEstimate: (estimates: Estimate[]) => Promise<boolean>;
+  /** Without these, the task's entries are not listed (a guest). */
+  onEditCycle?: (edit: CycleEdit) => void;
+  onDeleteCycle?: (cycleId: string) => void;
 };
 
 /** The task page (boards E-Task, -Edit, -Pie, and -Done). */
@@ -56,6 +61,8 @@ export function TaskPage({
   onLogTime,
   onSetCompleted,
   onSaveEstimate,
+  onEditCycle,
+  onDeleteCycle,
 }: Props) {
   const { node } = row;
   return (
@@ -111,6 +118,15 @@ export function TaskPage({
         <SplitCard row={row} />
       </div>
       <DaysCard days={lastSevenDays(row, now, timeZone)} timeZone={timeZone} />
+      {onEditCycle && onDeleteCycle && (
+        <EntriesCard
+          cycles={node.cycles}
+          timeZone={timeZone}
+          busy={busy}
+          onSave={onEditCycle}
+          onDelete={onDeleteCycle}
+        />
+      )}
     </div>
   );
 }
