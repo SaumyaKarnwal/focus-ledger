@@ -2,10 +2,12 @@ package io.focusledger.app
 
 import com.zaxxer.hikari.HikariDataSource
 import io.focusledger.core.account.CoreAccountService
+import io.focusledger.core.episode.CoreEpisodeService
 import io.focusledger.core.ledger.CoreLedgerService
 import io.focusledger.data.JdbcAgentConnectionRepository
 import io.focusledger.data.JooqAccountRepository
 import io.focusledger.data.JooqCycleRepository
+import io.focusledger.data.JooqEpisodeRepository
 import io.focusledger.data.JooqFeatureRepository
 import io.focusledger.data.JooqNodeRepository
 import io.focusledger.data.JooqSettingsRepository
@@ -48,6 +50,12 @@ fun main() {
                         accounts = JooqAccountRepository(database),
                         settings = JooqSettingsRepository(database),
                         features = JooqFeatureRepository(database),
+                    ),
+                episodes =
+                    CoreEpisodeService(
+                        JooqEpisodeRepository(database),
+                        JooqFeatureRepository(database),
+                        clock,
                     ),
                 agentConnections = JdbcAgentConnectionRepository(dataSource),
                 clientMetadata = HttpClientMetadataSource(),

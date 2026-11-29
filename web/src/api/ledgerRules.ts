@@ -195,7 +195,17 @@ export function createLedgerRules(
       )
       .map(cycleResponse);
 
+  const noEpisodes = () => {
+    throw new ConnectError(
+      "This feature is not enabled for this account.",
+      Code.PermissionDenied,
+    );
+  };
+
   return {
+    createEpisode: noEpisodes,
+    updateEpisode: noEpisodes,
+    listEpisodes: noEpisodes,
     signIn(request) {
       if (guest) {
         throw new ConnectError(

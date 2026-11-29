@@ -33,6 +33,7 @@ sealed interface ServiceError {
     enum class Resource {
         NODE,
         CYCLE,
+        EPISODE,
     }
 
     enum class Rule {
@@ -40,5 +41,7 @@ sealed interface ServiceError {
         MINUTES_DECREASE,
         CYCLE_ALREADY_FILED,
         MOVE_UNDER_OWN_DESCENDANT,
+        SECOND_OPEN_EPISODE,
+        EPISODE_ALREADY_ENDED,
     }
 }

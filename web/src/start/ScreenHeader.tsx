@@ -2,7 +2,11 @@ import { useContext, useState } from "react";
 import { SignOutConfirm } from "./SignOutConfirm";
 import { formatDayLabel } from "../ledger/period";
 import { PRODUCT_NAME } from "../productName";
-import { GuestContext, ReauthContext } from "../session/guestSession";
+import {
+  EpisodesNavContext,
+  GuestContext,
+  ReauthContext,
+} from "../session/guestSession";
 import type { TimerChip } from "../session/sessionTimer";
 
 type Props = {
@@ -20,7 +24,7 @@ type Props = {
   /** The time left of the cycle or break that runs while this page shows. */
   timer?: TimerChip;
   /** The view this header sits on. */
-  current?: "tasks" | "settings" | "report";
+  current?: "tasks" | "settings" | "report" | "episodes";
   onSignOut: () => void;
 };
 
@@ -42,6 +46,7 @@ export function ScreenHeader({
   onSignOut,
 }: Props) {
   const guest = useContext(GuestContext);
+  const openEpisodes = useContext(EpisodesNavContext);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   // Sign out asks first (board A-Signout); the menus close behind the question.
@@ -70,6 +75,14 @@ export function ScreenHeader({
         current={current === "report"}
         role={role}
       />
+      {openEpisodes && (
+        <NavItem
+          label="Episodes"
+          onOpen={openEpisodes}
+          current={current === "episodes"}
+          role={role}
+        />
+      )}
       <NavItem
         label="Tasks"
         onOpen={onOpenTasks}

@@ -4,12 +4,16 @@ import com.linecorp.armeria.common.HttpHeaderNames
 import focusledger.v1.LedgerServiceGrpcKt
 import focusledger.v1.LedgerServiceOuterClass.CreateCycleRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateCycleResponse
+import focusledger.v1.LedgerServiceOuterClass.CreateEpisodeRequest
+import focusledger.v1.LedgerServiceOuterClass.CreateEpisodeResponse
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeResponse
 import focusledger.v1.LedgerServiceOuterClass.GetAccountRequest
 import focusledger.v1.LedgerServiceOuterClass.GetAccountResponse
 import focusledger.v1.LedgerServiceOuterClass.GetSettingsRequest
 import focusledger.v1.LedgerServiceOuterClass.GetSettingsResponse
+import focusledger.v1.LedgerServiceOuterClass.ListEpisodesRequest
+import focusledger.v1.LedgerServiceOuterClass.ListEpisodesResponse
 import focusledger.v1.LedgerServiceOuterClass.ListNodesRequest
 import focusledger.v1.LedgerServiceOuterClass.ListNodesResponse
 import focusledger.v1.LedgerServiceOuterClass.SignInRequest
@@ -18,6 +22,8 @@ import focusledger.v1.LedgerServiceOuterClass.SignOutRequest
 import focusledger.v1.LedgerServiceOuterClass.SignOutResponse
 import focusledger.v1.LedgerServiceOuterClass.UpdateCycleRequest
 import focusledger.v1.LedgerServiceOuterClass.UpdateCycleResponse
+import focusledger.v1.LedgerServiceOuterClass.UpdateEpisodeRequest
+import focusledger.v1.LedgerServiceOuterClass.UpdateEpisodeResponse
 import focusledger.v1.LedgerServiceOuterClass.UpdateNodeRequest
 import focusledger.v1.LedgerServiceOuterClass.UpdateNodeResponse
 import focusledger.v1.LedgerServiceOuterClass.UpdateSettingsRequest
@@ -28,6 +34,7 @@ import io.focusledger.core.account.AccountService
 import io.focusledger.core.account.SettingsField
 import io.focusledger.core.account.SettingsUpdate
 import io.focusledger.core.account.SignInCredential
+import io.focusledger.core.episode.EpisodeService
 import io.focusledger.core.ledger.CreateCycle
 import io.focusledger.core.ledger.CreateNode
 import io.focusledger.core.ledger.CycleField
@@ -48,6 +55,7 @@ import kotlinx.coroutines.withContext
 internal class LedgerGrpcService(
     private val ledger: LedgerService,
     private val account: AccountService,
+    private val episodes: EpisodeService,
     private val cookies: SessionCookies,
 ) : LedgerServiceGrpcKt.LedgerServiceCoroutineImplBase() {
 
@@ -163,6 +171,31 @@ internal class LedgerGrpcService(
                 )
             val cycle = ledger.updateCycle(userId, cycleId(request.cycleId), update).orThrow()
             UpdateCycleResponse.newBuilder().setCycle(cycle.toProto()).build()
+        }
+
+    override suspend fun createEpisode(request: CreateEpisodeRequest): CreateEpisodeResponse =
+        withUser { userId ->
+            val episode = episodes.createEpisode(userId, request.toCore()).orThrow()
+            CreateEpisodeResponse.newBuilder().setEpisode(episode.toProto()).build()
+        }
+
+    override suspend fun updateEpisode(request: UpdateEpisodeRequest): UpdateEpisodeResponse =
+        withUser { userId ->
+            val episode =
+                episodes
+                    .updateEpisode(userId, episodeId(request.episodeId), request.toCore())
+                    .orThrow()
+            UpdateEpisodeResponse.newBuilder().setEpisode(episode.toProto()).build()
+        }
+
+    override suspend fun listEpisodes(request: ListEpisodesRequest): ListEpisodesResponse =
+        withUser { userId ->
+            val period = if (request.hasPeriod()) request.period.toCore() else null
+            ListEpisodesResponse.newBuilder()
+                .addAllEpisodes(
+                    episodes.listEpisodes(userId, period).orThrow().map { it.toProto() }
+                )
+                .build()
         }
 
     /**

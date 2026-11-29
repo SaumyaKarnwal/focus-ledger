@@ -19,6 +19,7 @@ import {
 } from "./bell/bell";
 import type { Playing } from "./bell/sounds";
 import { BellScreen } from "./cycle/BellScreen";
+import { EpisodesPage } from "./episodes/EpisodesPage";
 import { BreakScreen, type ComingBackTo } from "./cycle/BreakScreen";
 import { ExtensionScreen } from "./cycle/ExtensionScreen";
 import {
@@ -48,14 +49,18 @@ import {
 } from "./session/sessionTimer";
 import { modeKey } from "./modes/modes";
 import { RunningScreen } from "./cycle/RunningScreen";
-import type { CyclePb } from "./gen/focusledger/v1/model_pb";
+import { type CyclePb, Feature } from "./gen/focusledger/v1/model_pb";
 import { browserTimeZone } from "./ledger/period";
 import type { LoggedMode } from "./ledger/rollup";
 import { ReportScreen } from "./report/ReportScreen";
 import { loadLocalSettings } from "./settings/localSettings";
 import { SettingsPage } from "./settings/SettingsPage";
 import { hadAccount, setHadAccount } from "./session/accountFlag";
-import { GuestContext, ReauthContext } from "./session/guestSession";
+import {
+  EpisodesNavContext,
+  GuestContext,
+  ReauthContext,
+} from "./session/guestSession";
 import { promptGoogleSignIn } from "./signIn/googleIdentity";
 import { FAKE_ID_TOKEN } from "./signIn/signInMethod";
 import { SignInScreen } from "./signIn/SignInScreen";
@@ -696,6 +701,8 @@ export function App({
   );
   const showPage = screen.kind === "today" || (session && away);
   const showSession = session && !away;
+  const hasEpisodes =
+    mode !== "guest" && (data?.features?.includes(Feature.EPISODES) ?? false);
 
   return (
     <GuestContext.Provider
@@ -708,179 +715,244 @@ export function App({
             : undefined
         }
       >
-        <div
-          className="app"
-          onPointerDownCapture={stopRinging}
-          onKeyDownCapture={stopRinging}
+        <EpisodesNavContext.Provider
+          value={hasEpisodes ? () => openView("episodes") : undefined}
         >
-          {screen.kind === "signIn" && (
-            <SignInScreen
-              method={signInMethod}
-              busy={busy}
-              error={error}
-              onIdToken={signIn}
-              onKeepGoing={keepGoing}
-            />
-          )}
-          {screen.kind === "loading" && (
-            <>
-              <PageHeader framed />
-              {alert}
-              {error ? (
-                <p className="page-alert">
-                  <button
-                    type="button"
-                    className="button"
-                    onClick={retryFirstLoad}
-                  >
-                    Try again
-                  </button>
-                </p>
-              ) : reauth === "pill" ? (
-                <p className="page-alert">
-                  <button
-                    type="button"
-                    className="button"
-                    disabled={busy}
-                    onClick={signInAgain}
-                  >
-                    Sign in again
-                  </button>{" "}
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={keepGoing}
-                  >
-                    Keep going as a guest
-                  </button>
-                </p>
-              ) : (
-                <p className="note page-alert">Loading…</p>
-              )}
-            </>
-          )}
-          {screen.kind === "today" && data && view === "today" && (
-            <>
-              {alert}
-              <StartScreen
-                key={`${preselectedNodeId ?? "start"}-${preselectedMode ?? ""}`}
-                data={data}
-                timeZone={timeZone}
+          <div
+            className="app"
+            onPointerDownCapture={stopRinging}
+            onKeyDownCapture={stopRinging}
+          >
+            {screen.kind === "signIn" && (
+              <SignInScreen
+                method={signInMethod}
                 busy={busy}
-                initialNodeId={preselectedNodeId}
-                initialMode={preselectedMode}
-                onStart={(nodeId, mode, plannedMinutes) =>
-                  void start(nodeId, mode, plannedMinutes)
-                }
-                onBreak={(nodeId, mode) => breakFromStart(data, nodeId, mode)}
-                onSaveTask={saveTask}
-                onOpenTasks={() => openView("tree")}
-                onOpenSettings={openSettings}
-                onOpenReport={() => openView("report")}
-                onSignOut={signOut}
+                error={error}
+                onIdToken={signIn}
+                onKeepGoing={keepGoing}
               />
-            </>
-          )}
-          {showPage && data && view === "tree" && (
-            <>
-              {alert}
-              <TasksPage
-                client={active}
-                data={data}
-                timeZone={timeZone}
-                retryDelaysMs={retryDelaysMs}
-                onSaveTask={saveTask}
-                onLogTime={logTime}
-                openTaskId={address.taskId}
-                onOpenTask={(taskId) => navigate({ view: "tree", taskId })}
-                onUnknownTask={() => {
-                  replaceAddress(HOME);
-                  setAddress(HOME);
-                }}
-                onOpenStart={() => openView("today")}
-                onOpenReport={() => openView("report")}
-                onOpenSettings={openSettings}
-                onSignOut={signOut}
-                session={pageSession}
-              />
-            </>
-          )}
-          {showPage && data && view === "report" && (
-            <>
-              {alert}
-              <ReportScreen
-                client={active}
+            )}
+            {screen.kind === "loading" && (
+              <>
+                <PageHeader framed />
+                {alert}
+                {error ? (
+                  <p className="page-alert">
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={retryFirstLoad}
+                    >
+                      Try again
+                    </button>
+                  </p>
+                ) : reauth === "pill" ? (
+                  <p className="page-alert">
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy}
+                      onClick={signInAgain}
+                    >
+                      Sign in again
+                    </button>{" "}
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={keepGoing}
+                    >
+                      Keep going as a guest
+                    </button>
+                  </p>
+                ) : (
+                  <p className="note page-alert">Loading…</p>
+                )}
+              </>
+            )}
+            {screen.kind === "today" && data && view === "today" && (
+              <>
+                {alert}
+                <StartScreen
+                  key={`${preselectedNodeId ?? "start"}-${preselectedMode ?? ""}`}
+                  data={data}
+                  timeZone={timeZone}
+                  busy={busy}
+                  initialNodeId={preselectedNodeId}
+                  initialMode={preselectedMode}
+                  onStart={(nodeId, mode, plannedMinutes) =>
+                    void start(nodeId, mode, plannedMinutes)
+                  }
+                  onBreak={(nodeId, mode) => breakFromStart(data, nodeId, mode)}
+                  onSaveTask={saveTask}
+                  onOpenTasks={() => openView("tree")}
+                  onOpenSettings={openSettings}
+                  onOpenReport={() => openView("report")}
+                  onSignOut={signOut}
+                />
+              </>
+            )}
+            {showPage && data && view === "tree" && (
+              <>
+                {alert}
+                <TasksPage
+                  client={active}
+                  data={data}
+                  timeZone={timeZone}
+                  retryDelaysMs={retryDelaysMs}
+                  onSaveTask={saveTask}
+                  onLogTime={logTime}
+                  openTaskId={address.taskId}
+                  onOpenTask={(taskId) => navigate({ view: "tree", taskId })}
+                  onUnknownTask={() => {
+                    replaceAddress(HOME);
+                    setAddress(HOME);
+                  }}
+                  onOpenStart={() => openView("today")}
+                  onOpenReport={() => openView("report")}
+                  onOpenSettings={openSettings}
+                  onSignOut={signOut}
+                  session={pageSession}
+                />
+              </>
+            )}
+            {showPage && data && view === "report" && (
+              <>
+                {alert}
+                <ReportScreen
+                  client={active}
+                  email={data.email}
+                  timeZone={timeZone}
+                  retryDelaysMs={retryDelaysMs}
+                  onOpenStart={() => openView("today")}
+                  onOpenTasks={() => openView("tree")}
+                  onOpenSettings={openSettings}
+                  onSignOut={signOut}
+                  session={pageSession}
+                />
+              </>
+            )}
+            {showPage && data && view === "settings" && (
+              <>
+                {alert}
+                <SettingsPage
+                  client={active}
+                  bell={bell}
+                  data={data}
+                  timeZone={timeZone}
+                  retryDelaysMs={retryDelaysMs}
+                  onSaved={() =>
+                    void refreshWithRetry().catch((reason: unknown) =>
+                      setError(String(reason)),
+                    )
+                  }
+                  onOpenStart={() => openView("today")}
+                  onOpenTasks={() => openView("tree")}
+                  onOpenReport={() => openView("report")}
+                  onSignOut={signOut}
+                  session={pageSession}
+                />
+              </>
+            )}
+            {showPage && data && view === "episodes" && hasEpisodes && (
+              <>
+                {alert}
+                <EpisodesPage
+                  client={active}
+                  email={data.email}
+                  timeZone={timeZone}
+                  onOpenStart={() => openView("today")}
+                  onOpenTasks={() => openView("tree")}
+                  onOpenReport={() => openView("report")}
+                  onOpenSettings={openSettings}
+                  onSignOut={signOut}
+                  session={pageSession}
+                />
+              </>
+            )}
+            {showPage && data && view === "episodes" && !hasEpisodes && (
+              <LeaveEpisodes onLeave={() => openView("today")} />
+            )}
+            {showSession && screen.kind === "running" && data && (
+              <>
+                {alert}
+                <RunningScreen
+                  key={screen.cycle.id}
+                  cycle={screen.cycle}
+                  nodeName={cycleContext(data, screen.cycle).nodeName}
+                  path={cycleContext(data, screen.cycle).path}
+                  email={data.email}
+                  timeZone={timeZone}
+                  busy={busy}
+                  now={now}
+                  pause={pauseOf(screen.cycle.id)}
+                  onTogglePause={() => togglePause(screen.cycle.id)}
+                  onStop={(minutes) => stop(minutes)}
+                  onOpenTasks={() => openView("tree")}
+                  onOpenSettings={openSettings}
+                  onOpenReport={() => openView("report")}
+                  onSignOut={signOut}
+                />
+              </>
+            )}
+            {showSession && screen.kind === "bell" && data && (
+              <>
+                {alert}
+                <BellScreen
+                  data={data}
+                  cycle={screen.cycle}
+                  timeZone={timeZone}
+                  busy={busy}
+                  onExtend={(moreMinutes) =>
+                    startExtension(screen.cycle, moreMinutes)
+                  }
+                  onBreak={() => breakAfterCycle(data, screen.cycle)}
+                  onNewCycle={() =>
+                    backToStart(
+                      taskAfterCycle(data, screen.cycle),
+                      screen.cycle.mode as LoggedMode,
+                    )
+                  }
+                  onOpenTasks={() => openView("tree")}
+                  onOpenSettings={openSettings}
+                  onOpenReport={() => openView("report")}
+                  onSignOut={signOut}
+                />
+              </>
+            )}
+            {showSession && screen.kind === "extension" && data && (
+              <>
+                {alert}
+                <ExtensionScreen
+                  key={`${screen.cycle.id}-${screen.extension.startedAtMs}`}
+                  cycle={screen.cycle}
+                  extension={screen.extension}
+                  nodeName={cycleContext(data, screen.cycle).nodeName}
+                  path={cycleContext(data, screen.cycle).path}
+                  email={data.email}
+                  timeZone={timeZone}
+                  busy={busy}
+                  now={now}
+                  onStop={(total) => stopExtension(total)}
+                  onOpenTasks={() => openView("tree")}
+                  onOpenSettings={openSettings}
+                  onOpenReport={() => openView("report")}
+                  onSignOut={signOut}
+                />
+              </>
+            )}
+            {showSession && screen.kind === "break" && data && (
+              <BreakScreen
+                comingBackTo={screen.comingBackTo}
+                timer={screen.timer}
+                breakMinutes={data.settings.breakMinutes}
                 email={data.email}
                 timeZone={timeZone}
-                retryDelaysMs={retryDelaysMs}
-                onOpenStart={() => openView("today")}
-                onOpenTasks={() => openView("tree")}
-                onOpenSettings={openSettings}
-                onSignOut={signOut}
-                session={pageSession}
-              />
-            </>
-          )}
-          {showPage && data && view === "settings" && (
-            <>
-              {alert}
-              <SettingsPage
-                client={active}
-                bell={bell}
-                data={data}
-                timeZone={timeZone}
-                retryDelaysMs={retryDelaysMs}
-                onSaved={() =>
-                  void refreshWithRetry().catch((reason: unknown) =>
-                    setError(String(reason)),
-                  )
-                }
-                onOpenStart={() => openView("today")}
-                onOpenTasks={() => openView("tree")}
-                onOpenReport={() => openView("report")}
-                onSignOut={signOut}
-                session={pageSession}
-              />
-            </>
-          )}
-          {showSession && screen.kind === "running" && data && (
-            <>
-              {alert}
-              <RunningScreen
-                key={screen.cycle.id}
-                cycle={screen.cycle}
-                nodeName={cycleContext(data, screen.cycle).nodeName}
-                path={cycleContext(data, screen.cycle).path}
-                email={data.email}
-                timeZone={timeZone}
-                busy={busy}
                 now={now}
-                pause={pauseOf(screen.cycle.id)}
-                onTogglePause={() => togglePause(screen.cycle.id)}
-                onStop={(minutes) => stop(minutes)}
-                onOpenTasks={() => openView("tree")}
-                onOpenSettings={openSettings}
-                onOpenReport={() => openView("report")}
-                onSignOut={signOut}
-              />
-            </>
-          )}
-          {showSession && screen.kind === "bell" && data && (
-            <>
-              {alert}
-              <BellScreen
-                data={data}
-                cycle={screen.cycle}
-                timeZone={timeZone}
-                busy={busy}
-                onExtend={(moreMinutes) =>
-                  startExtension(screen.cycle, moreMinutes)
-                }
-                onBreak={() => breakAfterCycle(data, screen.cycle)}
-                onNewCycle={() =>
+                onTimerChange={(timer) => setScreen({ ...screen, timer })}
+                onDone={() =>
                   backToStart(
-                    taskAfterCycle(data, screen.cycle),
-                    screen.cycle.mode as LoggedMode,
+                    screen.comingBackTo.nodeId,
+                    screen.comingBackTo.mode,
                   )
                 }
                 onOpenTasks={() => openView("tree")}
@@ -888,52 +960,16 @@ export function App({
                 onOpenReport={() => openView("report")}
                 onSignOut={signOut}
               />
-            </>
-          )}
-          {showSession && screen.kind === "extension" && data && (
-            <>
-              {alert}
-              <ExtensionScreen
-                key={`${screen.cycle.id}-${screen.extension.startedAtMs}`}
-                cycle={screen.cycle}
-                extension={screen.extension}
-                nodeName={cycleContext(data, screen.cycle).nodeName}
-                path={cycleContext(data, screen.cycle).path}
-                email={data.email}
-                timeZone={timeZone}
-                busy={busy}
-                now={now}
-                onStop={(total) => stopExtension(total)}
-                onOpenTasks={() => openView("tree")}
-                onOpenSettings={openSettings}
-                onOpenReport={() => openView("report")}
-                onSignOut={signOut}
-              />
-            </>
-          )}
-          {showSession && screen.kind === "break" && data && (
-            <BreakScreen
-              comingBackTo={screen.comingBackTo}
-              timer={screen.timer}
-              breakMinutes={data.settings.breakMinutes}
-              email={data.email}
-              timeZone={timeZone}
-              now={now}
-              onTimerChange={(timer) => setScreen({ ...screen, timer })}
-              onDone={() =>
-                backToStart(
-                  screen.comingBackTo.nodeId,
-                  screen.comingBackTo.mode,
-                )
-              }
-              onOpenTasks={() => openView("tree")}
-              onOpenSettings={openSettings}
-              onOpenReport={() => openView("report")}
-              onSignOut={signOut}
-            />
-          )}
-        </div>
+            )}
+          </div>
+        </EpisodesNavContext.Provider>
       </ReauthContext.Provider>
     </GuestContext.Provider>
   );
+}
+
+/** An address that this account cannot open goes home. */
+function LeaveEpisodes({ onLeave }: { onLeave: () => void }) {
+  useEffect(() => onLeave(), [onLeave]);
+  return null;
 }

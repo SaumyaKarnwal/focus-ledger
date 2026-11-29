@@ -6,6 +6,9 @@ internal object Limits {
     val CYCLE_MINUTES = 1..1440
     val MODE_MINUTES = 1..480
     val BREAK_MINUTES = 1..60
+    val INTENSITY = 1..5
+    const val HELPED_LENGTH = 1000
+    const val NOTE_LENGTH = 4000
 }
 
 internal fun invalid(field: String, reason: String): ServiceResult.Failure =

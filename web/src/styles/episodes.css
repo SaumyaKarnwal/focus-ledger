@@ -1,0 +1,237 @@
+/* The Episodes page (docs/personal-features.md). It sits on the Settings page frame. */
+.episodes-page [data-emotion="overwhelmed"] {
+  --emotion: var(--emotion-overwhelmed);
+  --emotion-soft: var(--emotion-overwhelmed-soft);
+}
+.episodes-page [data-emotion="anxious"] {
+  --emotion: var(--emotion-anxious);
+  --emotion-soft: var(--emotion-anxious-soft);
+}
+.episodes-page [data-emotion="angry"] {
+  --emotion: var(--emotion-angry);
+  --emotion-soft: var(--emotion-angry-soft);
+}
+.episodes-page [data-emotion="upset"] {
+  --emotion: var(--emotion-upset);
+  --emotion-soft: var(--emotion-upset-soft);
+}
+.episodes-page [data-emotion="hurt"] {
+  --emotion: var(--emotion-hurt);
+  --emotion-soft: var(--emotion-hurt-soft);
+}
+.episodes-page [data-emotion="sad"] {
+  --emotion: var(--emotion-sad);
+  --emotion-soft: var(--emotion-sad-soft);
+}
+
+.episodes-loading {
+  color: var(--ink-muted);
+}
+
+.episode-emotions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 16px;
+}
+@media (min-width: 640px) {
+  .episode-emotions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.episode-emotion {
+  min-height: 64px;
+  border: 1px solid var(--panel-border);
+  border-left: 6px solid var(--emotion);
+  border-radius: 14px;
+  background: var(--emotion-soft);
+  color: var(--ink-strong);
+  font-family: var(--font-display);
+  font-size: 20px;
+  text-align: left;
+  padding: 0 16px;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+.episode-emotion:active {
+  transform: scale(0.98);
+}
+.episode-emotion:focus-visible,
+.episode-passed:focus-visible,
+.episode-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.episode-open {
+  border-top: 6px solid var(--emotion);
+  padding-top: 18px;
+}
+.episode-eyebrow {
+  margin: 0;
+  font-family: var(--font-figures);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.episode-open-name {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 400;
+  color: var(--ink-strong);
+}
+.episode-open-since {
+  margin: 2px 0 18px;
+  color: var(--ink-soft);
+}
+.episode-passed {
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.episode-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 0 14px;
+}
+.episode-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.episode-field legend {
+  padding: 0 0 6px;
+}
+.episode-field textarea,
+.episode-field input,
+.episode-field select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-strong);
+  /* 16px keeps iOS Safari from zooming into the field. */
+  font: inherit;
+  font-size: 16px;
+}
+.episode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.episode-chips button {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+}
+.episode-chips button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.episode-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.episode-list li {
+  border-top: 1px solid var(--rule);
+}
+.episode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.episode-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--emotion);
+}
+.episode-row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.episode-row-name {
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+.episode-row-note {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.episode-row-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-figures);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.episode-past summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink-strong);
+}
+.episode-save {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 600;
+}
+.episode-save:disabled,
+.episode-passed:disabled,
+.episode-emotion:disabled {
+  opacity: 0.6;
+}
+
+@media (max-width: 480px) {
+  .episodes-main .settings-card {
+    padding: 18px 18px 10px;
+  }
+}

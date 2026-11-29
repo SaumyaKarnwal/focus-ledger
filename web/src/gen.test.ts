@@ -27,13 +27,16 @@ test("generatedLedgerService_connectClient_hasEveryRpc", () => {
 
   expect(Object.keys(LedgerService.method).sort()).toEqual([
     "createCycle",
+    "createEpisode",
     "createNode",
     "getAccount",
     "getSettings",
+    "listEpisodes",
     "listNodes",
     "signIn",
     "signOut",
     "updateCycle",
+    "updateEpisode",
     "updateNode",
     "updateSettings",
   ]);

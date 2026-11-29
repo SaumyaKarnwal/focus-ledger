@@ -4,6 +4,7 @@ import com.linecorp.armeria.common.grpc.GrpcSerializationFormats
 import com.linecorp.armeria.server.grpc.GrpcService
 import io.focusledger.core.UserId
 import io.focusledger.core.account.AccountService
+import io.focusledger.core.episode.EpisodeService
 import io.focusledger.core.ledger.LedgerService
 
 /** The entry points that the app module wires into Armeria. */
@@ -12,10 +13,11 @@ object LedgerGrpc {
     fun service(
         ledger: LedgerService,
         account: AccountService,
+        episodes: EpisodeService,
         cookies: SessionCookies,
     ): GrpcService =
         GrpcService.builder()
-            .addService(LedgerGrpcService(ledger, account, cookies))
+            .addService(LedgerGrpcService(ledger, account, episodes, cookies))
             .intercept(SessionInterceptor(cookies))
             .supportedSerializationFormats(GrpcSerializationFormats.values())
             .build()

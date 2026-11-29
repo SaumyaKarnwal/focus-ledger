@@ -16,6 +16,7 @@ internal fun ServiceError.toStatus(): Status =
                 when (resource) {
                     ServiceError.Resource.NODE -> "No node for $field."
                     ServiceError.Resource.CYCLE -> "No cycle for $field."
+                    ServiceError.Resource.EPISODE -> "No episode for $field."
                 }
             )
         is ServiceError.PermissionDenied ->
@@ -28,6 +29,8 @@ internal fun ServiceError.toStatus(): Status =
                     ServiceError.Rule.CYCLE_ALREADY_FILED -> "The cycle is already filed."
                     ServiceError.Rule.MOVE_UNDER_OWN_DESCENDANT ->
                         "A node cannot move under its own descendant."
+                    ServiceError.Rule.SECOND_OPEN_EPISODE -> "An episode is already open."
+                    ServiceError.Rule.EPISODE_ALREADY_ENDED -> "The episode has already ended."
                 }
             )
     }

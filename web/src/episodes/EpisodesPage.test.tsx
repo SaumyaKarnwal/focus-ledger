@@ -1,0 +1,92 @@
+import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import type { Ledger } from "../api/ledger";
+import {
+  Emotion,
+  type EpisodePb,
+  EpisodePbSchema,
+} from "../gen/focusledger/v1/model_pb";
+import { EpisodesPage } from "./EpisodesPage";
+
+/** The three episode calls over a list in memory. */
+function fakeClient(initial: EpisodePb[] = []) {
+  const episodes = [...initial];
+  const calls: string[] = [];
+  const client = {
+    listEpisodes: vi.fn(async () => ({ episodes: [...episodes] })),
+    createEpisode: vi.fn(async (request: { emotion: Emotion }) => {
+      calls.push(`create ${request.emotion}`);
+      const created = create(EpisodePbSchema, {
+        id: `e${episodes.length}`,
+        emotion: request.emotion,
+        startedAt: timestampFromDate(new Date()),
+      });
+      episodes.unshift(created);
+      return { episode: created };
+    }),
+    updateEpisode: vi.fn(
+      async (request: {
+        episodeId: string;
+        updateMask?: { paths: string[] };
+      }) => {
+        calls.push(`update ${request.updateMask?.paths.join(",")}`);
+        const index = episodes.findIndex((e) => e.id === request.episodeId);
+        episodes[index] = create(EpisodePbSchema, {
+          ...episodes[index],
+          endedAt: timestampFromDate(new Date()),
+        });
+        return { episode: episodes[index] };
+      },
+    ),
+  };
+  return { client: client as unknown as Ledger, calls };
+}
+
+function renderPage(client: Ledger) {
+  render(
+    <EpisodesPage
+      client={client}
+      email="owner@example.com"
+      timeZone="UTC"
+      onOpenStart={() => {}}
+      onOpenTasks={() => {}}
+      onOpenReport={() => {}}
+      onOpenSettings={() => {}}
+      onSignOut={() => {}}
+    />,
+  );
+}
+
+describe("EpisodesPage", () => {
+  test("oneTapOnAnEmotion_startsAnEpisodeAndShowsItPassed", async () => {
+    const { client, calls } = fakeClient();
+    renderPage(client);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Anxious" }));
+
+    expect(
+      await screen.findByRole("button", { name: "It passed" }),
+    ).toBeTruthy();
+    expect(calls).toEqual([`create ${Emotion.ANXIOUS}`]);
+  });
+
+  test("itPassed_endsTheOpenEpisode", async () => {
+    const open = create(EpisodePbSchema, {
+      id: "open",
+      emotion: Emotion.HURT,
+      startedAt: timestampFromDate(new Date(Date.now() - 600_000)),
+    });
+    const { client, calls } = fakeClient([open]);
+    renderPage(client);
+
+    fireEvent.click(await screen.findByRole("button", { name: "It passed" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "How do you feel?" }),
+    ).toBeTruthy();
+    expect(calls).toEqual(["update ended_at"]);
+    expect(screen.getByText("1 episode, 10 min in all.")).toBeTruthy();
+  });
+});

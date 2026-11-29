@@ -168,8 +168,8 @@ class RoleScriptTest {
 
     @Test
     fun firstMigration_appliesEveryMigration() {
-        assertEquals(3, TestDatabase.firstMigration.migrationsExecuted)
-        assertEquals("3", TestDatabase.firstMigration.targetSchemaVersion)
+        assertEquals(4, TestDatabase.firstMigration.migrationsExecuted)
+        assertEquals("4", TestDatabase.firstMigration.targetSchemaVersion)
     }
 
     @Test
@@ -202,6 +202,7 @@ class RoleScriptTest {
                 "account.user_settings",
                 "account.agent_connection",
                 "account.user_feature",
+                "account.episode",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -231,6 +232,10 @@ class RoleScriptTest {
                     nodeId,
                 )
                 fixtures.newCycle(userId, nodeId, minutes = 25)
+                app.execute(
+                    "INSERT INTO account.episode (user_id, request_id, emotion, started_at) VALUES (?, gen_random_uuid(), 'sad', now())",
+                    userId,
+                )
             }
         }
     }
@@ -240,6 +245,7 @@ class RoleScriptTest {
         "account.app_user, email",
         "account.user_settings, sound_enabled",
         "account.agent_connection, revoked_at",
+        "account.episode, note",
         "ledger.node, name",
         "ledger.cycle, minutes",
         "ledger.estimate, cycle_count",
@@ -258,6 +264,7 @@ class RoleScriptTest {
                 "account.user_settings",
                 "account.agent_connection",
                 "account.user_feature",
+                "account.episode",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -275,6 +282,7 @@ class RoleScriptTest {
                 "account.user_settings",
                 "account.agent_connection",
                 "account.user_feature",
+                "account.episode",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -359,6 +367,7 @@ class RoleScriptTest {
                 "account.user_settings",
                 "account.agent_connection",
                 "account.user_feature",
+                "account.episode",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
