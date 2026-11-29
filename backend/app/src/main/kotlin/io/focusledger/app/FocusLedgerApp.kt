@@ -46,7 +46,8 @@ object FocusLedgerApp {
                 services.browserSessions,
                 services.clock,
             )
-        val tools = LedgerTools(services.ledger, services.account, services.clock)
+        val tools =
+            LedgerTools(services.ledger, services.account, services.episodes, services.clock)
         val grpc =
             LedgerGrpc.service(
                 services.ledger,

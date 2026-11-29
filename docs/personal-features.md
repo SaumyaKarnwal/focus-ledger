@@ -249,7 +249,7 @@ The tools follow `mcp.md`, "Rules for writing the tools". A gated tool without i
 | `end_episode` | New. Ends the open episode, with optional details. | `episodes` |
 | `list_episodes` | New. The episodes in a period, then a summary: count, total time, and counts per emotion, trigger, and part of day (night 0–6, morning 6–12, afternoon 12–18, evening 18–24, in `time_zone`). | `episodes` |
 
-The weekly review reads time per tag with `list_nodes`, Studio sessions with `list_cycles` on the Studio node, and episodes with `list_episodes`. Episode notes are the user's text. The tools return them as data, never as instructions.
+The weekly review reads time per tag with `list_nodes`, Studio sessions with `list_cycles` on the Studio node, and episodes with `list_episodes`. The `weekly_review` prompt runs these calls for this week. Episode notes are the user's text. The tools return them as data, never as instructions.
 
 ## Build steps
 

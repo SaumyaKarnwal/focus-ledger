@@ -2,6 +2,7 @@ package io.focusledger.mcp
 
 import io.focusledger.core.CycleId
 import io.focusledger.core.UserId
+import io.focusledger.core.account.Feature
 import io.focusledger.core.ledger.Cycle
 import io.focusledger.core.ledger.Estimate
 import io.focusledger.core.ledger.FocusMode
@@ -26,7 +27,9 @@ class LedgerToolsTest {
     /** Sunday 2026-11-01, 20:00 UTC. */
     private val clock = TestClock(Instant.parse("2026-11-01T20:00:00Z"))
     private val ledger = FakeLedger(clock)
-    private val tools = LedgerTools(ledger, FakeAccounts(), clock)
+    private val accounts = FakeAccounts()
+    private val episodes = FakeEpisodes(clock, accounts)
+    private val tools = LedgerTools(ledger, accounts, episodes, clock)
 
     private lateinit var book: Node
     private lateinit var chapter1: Node
@@ -975,5 +978,131 @@ class LedgerToolsTest {
     @Test
     fun unknownTool_fails() {
         assertContains(call(userA, "delete_node").fails(), "Unknown tool \"delete_node\".")
+    }
+
+    @Nested
+    inner class PersonalFeatures {
+        @Test
+        fun listFeatures_namesOnlyTheUsersOwnFlags() {
+            accounts.features[userA] = setOf(Feature.EPISODES, Feature.STOPWATCH)
+
+            assertEquals(
+                "Features on for this account: stopwatch, episodes.",
+                call(userA, LIST_FEATURES).succeeds(),
+            )
+            assertEquals(
+                "No extra features are on for this account.",
+                call(userB, LIST_FEATURES).succeeds(),
+            )
+        }
+
+        @Test
+        fun startCycle_stopwatch_hasNoPlannedLength() {
+            val text =
+                call(userA, START_CYCLE, "mode" to "deep_focus", "stopwatch" to true).succeeds()
+
+            assertEquals(null, ledger.cyclesOf(userA).single().plannedMinutes)
+            assertContains(text, "Started a stopwatch of Deep Focus")
+        }
+
+        @Test
+        fun startCycle_stopwatchWithMinutes_fails() {
+            val text =
+                call(
+                        userA,
+                        START_CYCLE,
+                        "mode" to "deep_focus",
+                        "stopwatch" to true,
+                        "minutes" to 30,
+                    )
+                    .fails()
+
+            assertContains(text, "Leave out minutes.")
+            assertTrue(ledger.cyclesOf(userA).isEmpty())
+        }
+
+        @Test
+        fun listCycles_underANode_listsItsSubtreeOnly() {
+            loggedCycle(userA, chapter1, FocusMode.DEEP_FOCUS, "2026-11-01T09:00:00Z", 50)
+            loggedCycle(userA, notesInChapter1, FocusMode.SHALLOW, "2026-11-01T10:00:00Z", 25)
+            loggedCycle(userA, work, FocusMode.EXECUTION, "2026-11-01T11:00:00Z", 40)
+
+            val text = call(userA, LIST_CYCLES, "node_path" to "Book").succeeds()
+
+            assertContains(text, "Cycles for today under \"Book\" (times in UTC):")
+            assertContains(
+                text,
+                "- 2026-11-01 09:00 \"Book / Chapter 1\", Deep Focus, 50m (planned 50m)",
+            )
+            assertContains(text, "2 cycles, 1h 15m logged.")
+            assertFalse(text.contains("Work"))
+        }
+
+        @Test
+        fun listCycles_userIsolation_userBSeesNoneOfUserAs() {
+            loggedCycle(userA, book, FocusMode.DEEP_FOCUS, "2026-11-01T09:00:00Z", 50)
+
+            assertEquals(
+                "No cycles for today. Times are in UTC.",
+                call(userB, LIST_CYCLES).succeeds(),
+            )
+        }
+
+        @Test
+        fun episodeTools_withoutTheFlag_fail() {
+            listOf(
+                    call(userA, LOG_EPISODE, "emotion" to "sad"),
+                    call(userA, END_EPISODE),
+                    call(userA, LIST_EPISODES),
+                )
+                .forEach { assertContains(it.fails(), "This feature is not enabled") }
+        }
+
+        @Test
+        fun logEndAndList_summarizeTheWeek() {
+            accounts.features[userA] = setOf(Feature.EPISODES)
+            call(
+                    userA,
+                    LOG_EPISODE,
+                    "emotion" to "anxious",
+                    "start" to "2026-10-27T09:00:00",
+                    "end" to "2026-10-27T09:40:00",
+                    "trigger" to "criticism",
+                )
+                .succeeds()
+            call(userA, LOG_EPISODE, "emotion" to "sad", "note" to "the call").succeeds()
+            clock.now = clock.now.plusSeconds(1200)
+            val ended = call(userA, END_EPISODE, "note" to "a walk", "intensity" to 2).succeeds()
+
+            val text = call(userA, LIST_EPISODES, "period" to "this_week").succeeds()
+
+            assertContains(
+                ended,
+                "Ended sad, 2026-11-01 20:00 to 2026-11-01 20:20, 20m, intensity 2 of 5",
+            )
+            assertContains(ended, "note: \"the call\\n\\na walk\"")
+            assertContains(text, "2 episodes, 1h in all.")
+            assertContains(text, "By emotion: anxious 1, sad 1")
+            assertContains(text, "By trigger: criticism 1, none given 1")
+            assertContains(text, "By part of day: morning 1, evening 1")
+        }
+
+        @Test
+        fun endEpisode_withNoneOpen_fails() {
+            accounts.features[userA] = setOf(Feature.EPISODES)
+
+            assertContains(call(userA, END_EPISODE).fails(), "No episode is open.")
+        }
+
+        @Test
+        fun episodes_userIsolation_userBSeesNoneOfUserAs() {
+            accounts.features[userA] = setOf(Feature.EPISODES)
+            accounts.features[userB] = setOf(Feature.EPISODES)
+            call(userA, LOG_EPISODE, "emotion" to "hurt").succeeds()
+
+            assertContains(call(userB, LIST_EPISODES).succeeds(), "No episodes for today.")
+            assertContains(call(userB, END_EPISODE).fails(), "No episode is open.")
+            assertNull(episodes.episodesOf(userA).single().endedAt)
+        }
     }
 }

@@ -1,5 +1,7 @@
 package io.focusledger.mcp
 
+import io.focusledger.core.episode.Emotion
+import io.focusledger.core.episode.EpisodeTrigger
 import io.focusledger.core.ledger.FocusMode
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -16,6 +18,11 @@ internal const val GET_RUNNING_CYCLE = "get_running_cycle"
 internal const val LOG_CYCLE = "log_cycle"
 internal const val FILE_CYCLE = "file_cycle"
 internal const val SET_ESTIMATE = "set_estimate"
+internal const val LIST_FEATURES = "list_features"
+internal const val LIST_CYCLES = "list_cycles"
+internal const val LOG_EPISODE = "log_episode"
+internal const val END_EPISODE = "end_episode"
+internal const val LIST_EPISODES = "list_episodes"
 
 // The agent's model reads these descriptions on every turn, so they stay short.
 internal val toolDefinitions: List<ToolDefinition> =
@@ -61,6 +68,11 @@ internal val toolDefinitions: List<ToolDefinition> =
                     integer(
                         "minutes",
                         "The planned length. Default: the user's setting for the mode.",
+                    )
+                    boolean(
+                        "stopwatch",
+                        "True starts a stopwatch with no planned length (feature stopwatch). " +
+                            "Leave out minutes.",
                     )
                     requestId()
                     timeZone()
@@ -134,6 +146,84 @@ internal val toolDefinitions: List<ToolDefinition> =
             required = listOf("mode", "cycles"),
             readOnly = false,
         ),
+        ToolDefinition(
+            name = LIST_FEATURES,
+            description = "The extra features that are on for this account.",
+            properties = properties {},
+            required = emptyList(),
+            readOnly = true,
+        ),
+        ToolDefinition(
+            name = LIST_CYCLES,
+            description =
+                "One line per cycle in a period: start, node path, mode, minutes, and the planned " +
+                    "length or stopwatch. Give a node to list only it and its descendants.",
+            properties =
+                properties {
+                    period()
+                    node()
+                    timeZone()
+                },
+            required = emptyList(),
+            readOnly = true,
+        ),
+        ToolDefinition(
+            name = LOG_EPISODE,
+            description =
+                "Records an emotional episode (feature episodes). Without start, it starts now " +
+                    "and stays open until end_episode. With start and end, it logs a past one.",
+            properties =
+                properties {
+                    enumeration("emotion", Emotion.entries.map { it.label }, "The emotion.")
+                    string("start", "When it started, ISO 8601. Default: now.")
+                    string("end", "When it ended, ISO 8601. Leave out for an open episode.")
+                    integer("intensity", "Optional: 1 (mild) to 5 (strong).")
+                    enumeration(
+                        "trigger",
+                        EpisodeTrigger.entries.map { it.label },
+                        "Optional: what set it off.",
+                    )
+                    string("note", "Optional: why, in the user's words.")
+                    string("helped", "Optional: what helped.")
+                    requestId()
+                    timeZone()
+                },
+            required = listOf("emotion"),
+            readOnly = false,
+        ),
+        ToolDefinition(
+            name = END_EPISODE,
+            description =
+                "Ends the open episode (feature episodes). A note is added after the earlier note.",
+            properties =
+                properties {
+                    string("end", "When it ended, ISO 8601. Default: now.")
+                    integer("intensity", "Optional: 1 (mild) to 5 (strong).")
+                    enumeration(
+                        "trigger",
+                        EpisodeTrigger.entries.map { it.label },
+                        "Optional: what set it off.",
+                    )
+                    string("note", "Optional: more of why.")
+                    string("helped", "Optional: what helped.")
+                    timeZone()
+                },
+            required = emptyList(),
+            readOnly = false,
+        ),
+        ToolDefinition(
+            name = LIST_EPISODES,
+            description =
+                "The episodes in a period (feature episodes), then the count, total time, and " +
+                    "counts per emotion, trigger, and part of day.",
+            properties =
+                properties {
+                    period()
+                    timeZone()
+                },
+            required = emptyList(),
+            readOnly = true,
+        ),
     )
 
 private fun properties(block: JsonObjectBuilder.() -> Unit) = buildJsonObject(block)
@@ -167,6 +257,19 @@ private fun JsonObjectBuilder.mode() =
         put("type", "string")
         putJsonArray("enum") { FocusMode.entries.forEach { add(it.argument) } }
         put("description", "The work mode.")
+    }
+
+private fun JsonObjectBuilder.period() {
+    string("period", "today (default) or this_week (weeks start on Monday).")
+    string("start", "Instead of period: the start, ISO 8601.")
+    string("end", "Instead of period: the end (excluded), ISO 8601.")
+}
+
+private fun JsonObjectBuilder.enumeration(name: String, values: List<String>, description: String) =
+    putJsonObject(name) {
+        put("type", "string")
+        putJsonArray("enum") { values.forEach { add(it) } }
+        put("description", description)
     }
 
 private fun JsonObjectBuilder.requestId() =

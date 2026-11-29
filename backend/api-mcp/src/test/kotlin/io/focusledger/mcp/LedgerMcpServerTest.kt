@@ -39,7 +39,7 @@ class LedgerMcpServerTest {
     private fun mcpTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         application {
             ledgerMcp(
-                LedgerTools(ledger, FakeAccounts(), clock),
+                LedgerTools(ledger, FakeAccounts(), FakeEpisodes(clock, FakeAccounts()), clock),
                 authenticator = { token -> tokens[token] },
                 allowedHosts = listOf("localhost"),
                 resourceMetadataUrl = RESOURCE_METADATA_URL,
@@ -108,7 +108,7 @@ class LedgerMcpServerTest {
     }
 
     @Test
-    fun toolsList_returnsTheEightTools() = mcpTest {
+    fun toolsList_returnsEveryTool() = mcpTest {
         val result =
             rpc("test-token-a", """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""").result()
 
@@ -126,6 +126,11 @@ class LedgerMcpServerTest {
                 LOG_CYCLE,
                 FILE_CYCLE,
                 SET_ESTIMATE,
+                LIST_FEATURES,
+                LIST_CYCLES,
+                LOG_EPISODE,
+                END_EPISODE,
+                LIST_EPISODES,
             ),
             names,
         )
@@ -150,7 +155,7 @@ class LedgerMcpServerTest {
     }
 
     @Test
-    fun promptsList_returnsTheTwoPrompts() = mcpTest {
+    fun promptsList_returnsThePrompts() = mcpTest {
         val result =
             rpc("test-token-a", """{"jsonrpc":"2.0","id":1,"method":"prompts/list"}""").result()
 
@@ -158,7 +163,7 @@ class LedgerMcpServerTest {
             result.getValue("prompts").jsonArray.map {
                 it.jsonObject.getValue("name").jsonPrimitive.content
             }
-        assertEquals(listOf(LOG_SESSION, PLAN_PROJECT), names)
+        assertEquals(listOf(LOG_SESSION, PLAN_PROJECT, WEEKLY_REVIEW), names)
     }
 
     private suspend fun ApplicationTestBuilder.promptText(name: String, arguments: String): String =
