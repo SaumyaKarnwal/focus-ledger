@@ -80,6 +80,7 @@ internal class LedgerGrpcService(
         withUser { userId ->
             GetAccountResponse.newBuilder()
                 .setAccount(account.getAccount(userId).orThrow().toProto())
+                .addAllFeatures(account.getFeatures(userId).orThrow().sorted().map { it.toProto() })
                 .build()
         }
 
@@ -174,7 +175,7 @@ internal class LedgerGrpcService(
         val mode = mode.toCore()
         if (!hasMinutes()) {
             if (hasStartedAt()) badRequest("started_at", "must not be set on a Start")
-            return CreateCycle.Start(requestId, nodeId, mode, plannedMinutes)
+            return CreateCycle.Start(requestId, nodeId, mode, plannedMinutes.takeIf { it != 0 })
         }
         if (!hasStartedAt()) badRequest("started_at", "is required for a hand entry")
         if (plannedMinutes != 0 && plannedMinutes != minutes) {

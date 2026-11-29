@@ -7,6 +7,7 @@ import io.focusledger.core.NodeId
 import io.focusledger.core.RequestId
 import io.focusledger.core.ServiceError
 import io.focusledger.core.account.Account
+import io.focusledger.core.account.Feature
 import io.focusledger.core.account.Settings
 import io.focusledger.core.ledger.Cycle
 import io.focusledger.core.ledger.Estimate
@@ -77,7 +78,7 @@ internal fun Cycle.toProto(): Model.CyclePb =
         .setId(id.value.toString())
         .setMode(mode.toProto())
         .setStartedAt(startedAt.toProto())
-        .setPlannedMinutes(plannedMinutes)
+        .setPlannedMinutes(plannedMinutes ?: 0)
         .also { builder -> nodeId?.let { builder.setNodeId(it.value.toString()) } }
         .also { builder -> minutes?.let { builder.setMinutes(it) } }
         .build()
@@ -97,6 +98,14 @@ internal fun Node.toProto(): Model.NodePb =
 internal fun NodeTree.toProto(): List<Model.NodePb> =
     listOf(Model.NodePb.newBuilder().addAllCycles(inboxCycles.map { it.toProto() }).build()) +
         nodes.map { it.toProto() }
+
+internal fun Feature.toProto(): Model.Feature =
+    when (this) {
+        Feature.STOPWATCH -> Model.Feature.FEATURE_STOPWATCH
+        Feature.EPISODES -> Model.Feature.FEATURE_EPISODES
+        Feature.MOBILE -> Model.Feature.FEATURE_MOBILE
+        Feature.SHORTCUT_TOKEN -> Model.Feature.FEATURE_SHORTCUT_TOKEN
+    }
 
 internal fun Account.toProto(): Model.AccountPb =
     Model.AccountPb.newBuilder()

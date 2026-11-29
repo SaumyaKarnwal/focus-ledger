@@ -11,6 +11,7 @@ class CoreAccountService(
     private val verifier: IdentityVerifier,
     private val accounts: AccountRepository,
     private val settings: SettingsRepository,
+    private val features: FeatureRepository,
 ) : AccountService {
 
     override fun signIn(credential: SignInCredential): ServiceResult<Account> {
@@ -23,6 +24,10 @@ class CoreAccountService(
 
     override fun getAccount(userId: UserId): ServiceResult<Account> =
         accounts.find(userId)?.let { ServiceResult.Success(it) } ?: UNAUTHENTICATED
+
+    override fun getFeatures(userId: UserId): ServiceResult<Set<Feature>> =
+        if (accounts.find(userId) == null) UNAUTHENTICATED
+        else ServiceResult.Success(features.features(userId))
 
     override fun getSettings(userId: UserId): ServiceResult<Settings> =
         settings.find(userId)?.let { ServiceResult.Success(it) } ?: UNAUTHENTICATED

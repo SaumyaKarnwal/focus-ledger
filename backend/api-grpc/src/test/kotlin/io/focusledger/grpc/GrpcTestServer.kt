@@ -41,6 +41,7 @@ class GrpcTestServer {
             GoogleIdTokenVerifier(CLIENT_ID, ImmutableJWKSet(JWKSet(GOOGLE_KEY))),
             services.accounts,
             services.settings,
+            services.features,
         )
     private val server: Server =
         Server.builder()

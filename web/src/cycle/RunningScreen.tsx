@@ -8,14 +8,16 @@ import {
   ScreenClock,
 } from "../start/ModeScreenFrame";
 import { MODE_NAMES } from "../today/todayModel";
+import { isStopwatch } from "../ledger/rollup";
 import {
+  clockMs,
   elapsedMs,
   formatCountdown,
   minutesToLog,
   type PauseState,
   pausedMs,
   plannedMs,
-  remainingMs,
+  STOPWATCH_CHECK_MS,
 } from "./timer";
 
 type Props = {
@@ -63,6 +65,8 @@ export function RunningScreen({
   const minutes = minutesToLog(cycle, now, paused);
   const mode = cycle.mode as LoggedMode;
   const isInbox = nodeName === "Inbox";
+  const stopwatch = isStopwatch(cycle);
+  const worked = elapsedMs(cycle, now, paused);
 
   return (
     <ModeScreenFrame
@@ -84,15 +88,22 @@ export function RunningScreen({
       <section className="start-clock" aria-label="Cycle">
         <ScreenClock
           cycleMode={MODE_NAMES[mode]}
-          label="Time left"
-          text={formatCountdown(remainingMs(cycle, now, paused))}
-          progress={elapsedMs(cycle, now, paused) / plannedMs(cycle)}
+          label={stopwatch ? "Stopwatch" : "Time left"}
+          text={formatCountdown(clockMs(cycle, now, paused))}
+          progress={stopwatch ? undefined : worked / plannedMs(cycle)}
           note={
-            isPaused && (
-              <p className="visually-hidden" role="status">
-                Paused
-              </p>
-            )
+            <>
+              {isPaused && (
+                <p className="visually-hidden" role="status">
+                  Paused
+                </p>
+              )}
+              {stopwatch && worked > STOPWATCH_CHECK_MS && (
+                <p className="screen-clock-note" role="status">
+                  Still running? Stop it if you finished.
+                </p>
+              )}
+            </>
           }
         />
         <div className="start-actions">

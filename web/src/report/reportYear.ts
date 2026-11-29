@@ -4,6 +4,7 @@ import {
   type ByMode,
   cycleStart,
   isLogged,
+  isStopwatch,
   LOGGED_MODES,
   type LoggedMode,
 } from "../ledger/rollup";
@@ -28,7 +29,11 @@ export function setAndDo(cycles: readonly PlacedCycle[]): SetAndDo[] {
           );
     return {
       mode,
-      set: average(own.map((placed) => placed.cycle.plannedMinutes)),
+      set: average(
+        own
+          .filter((placed) => !isStopwatch(placed.cycle))
+          .map((placed) => placed.cycle.plannedMinutes),
+      ),
       done: average(own.map((placed) => placed.cycle.minutes)),
       cycles: own.length,
     };
@@ -44,7 +49,9 @@ export function finishedCycles(
 ): ByMode<{ bell: number; stopped: number }> {
   return Object.fromEntries(
     LOGGED_MODES.map((mode) => {
-      const own = cycles.filter((placed) => placed.cycle.mode === mode);
+      const own = cycles.filter(
+        (placed) => placed.cycle.mode === mode && !isStopwatch(placed.cycle),
+      );
       const bell = own.filter(
         (placed) => placed.cycle.minutes >= placed.cycle.plannedMinutes,
       ).length;

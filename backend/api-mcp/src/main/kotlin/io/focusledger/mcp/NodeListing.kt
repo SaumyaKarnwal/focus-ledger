@@ -103,15 +103,25 @@ internal class NodeListing(
 internal fun describeRunning(cycle: Cycle, paths: NodePaths, zone: ZoneId, now: Instant): String {
     val target = cycle.nodeId?.let { "on ${quoted(paths.path(it))}" } ?: "in the Inbox"
     val elapsed = elapsedMinutes(cycle, now)
+    val planned = cycle.plannedMinutes
     val timeLeft =
-        if (elapsed < cycle.plannedMinutes) {
-            "${formatMinutes(cycle.plannedMinutes - elapsed)} left of ${formatMinutes(cycle.plannedMinutes)}"
-        } else {
-            "the planned ${formatMinutes(cycle.plannedMinutes)} have passed, so stop_cycle logs " +
-                formatMinutes(cycle.plannedMinutes)
+        when {
+            planned == null -> "stopwatch, ${formatMinutes(elapsed)} so far"
+            elapsed < planned ->
+                "${formatMinutes(planned - elapsed)} left of ${formatMinutes(planned)}"
+            else ->
+                "the planned ${formatMinutes(planned)} have passed, so stop_cycle logs " +
+                    formatMinutes(planned)
         }
     return "${cycle.mode.label} $target since ${formatLocal(cycle.startedAt, zone)}, $timeLeft."
 }
+
+/**
+ * The most minutes that stop_cycle logs: the planned length, or the cycle limit for a stopwatch.
+ */
+internal fun stopLimit(cycle: Cycle): Int = cycle.plannedMinutes ?: MAX_CYCLE_MINUTES
+
+internal const val MAX_CYCLE_MINUTES = 1440
 
 /** Whole minutes since the start, rounded down. */
 internal fun elapsedMinutes(cycle: Cycle, now: Instant): Int =

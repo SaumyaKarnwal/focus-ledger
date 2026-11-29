@@ -8,6 +8,9 @@ import io.focusledger.core.ServiceError.Rule
 import io.focusledger.core.ServiceResult
 import io.focusledger.core.Transactor
 import io.focusledger.core.UserId
+import io.focusledger.core.account.Feature
+import io.focusledger.core.account.FeatureRepository
+import io.focusledger.core.account.requireFeature
 import io.focusledger.core.checkRange
 import io.focusledger.core.failedPrecondition
 import io.focusledger.core.firstFailure
@@ -22,6 +25,7 @@ class CoreLedgerService(
     private val cycles: CycleRepository,
     private val transactor: Transactor,
     private val clock: Clock,
+    private val features: FeatureRepository,
 ) : LedgerService {
 
     override fun createNode(userId: UserId, request: CreateNode): ServiceResult<Node> {
@@ -88,7 +92,7 @@ class CoreLedgerService(
 
     override fun createCycle(userId: UserId, request: CreateCycle): ServiceResult<Cycle> {
         val startedAt: java.time.Instant
-        val plannedMinutes: Int
+        val plannedMinutes: Int?
         val minutes: Int?
         when (request) {
             is CreateCycle.Start -> {
@@ -102,7 +106,10 @@ class CoreLedgerService(
                 minutes = request.minutes
             }
         }
-        checkRange("planned_minutes", plannedMinutes, Limits.CYCLE_MINUTES)?.let {
+        val failure =
+            if (plannedMinutes == null) features.requireFeature(userId, Feature.STOPWATCH)
+            else checkRange("planned_minutes", plannedMinutes, Limits.CYCLE_MINUTES)
+        failure?.let {
             return it
         }
         return cycles

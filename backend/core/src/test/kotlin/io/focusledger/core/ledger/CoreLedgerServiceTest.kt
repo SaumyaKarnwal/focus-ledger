@@ -8,6 +8,7 @@ import io.focusledger.core.ServiceError.Rule
 import io.focusledger.core.ServiceResult
 import io.focusledger.core.Transactor
 import io.focusledger.core.UserId
+import io.focusledger.core.account.Feature
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -21,8 +22,39 @@ class CoreLedgerServiceTest {
     private val cycles = InMemoryCycles()
     private val nodes = RecordingNodes()
     private val now = Instant.parse("2026-09-28T09:00:00Z")
+    private val flags = mutableSetOf<Feature>()
     private val service =
-        CoreLedgerService(nodes, cycles, DirectTransactor, Clock.fixed(now, ZoneOffset.UTC))
+        CoreLedgerService(nodes, cycles, DirectTransactor, Clock.fixed(now, ZoneOffset.UTC)) {
+            flags
+        }
+
+    @Test
+    fun stopwatchStart_withoutTheFlag_isPermissionDenied() {
+        val result =
+            service.createCycle(
+                userId,
+                CreateCycle.Start(RequestId(UUID.randomUUID()), null, FocusMode.DEEP_FOCUS, null),
+            )
+
+        assertEquals(
+            ServiceResult.Failure(ServiceError.PermissionDenied(Feature.STOPWATCH)),
+            result,
+        )
+    }
+
+    @Test
+    fun stopwatchStart_withTheFlag_storesNoPlannedMinutes() {
+        flags += Feature.STOPWATCH
+        val requestId = RequestId(UUID.randomUUID())
+
+        val cycle =
+            service
+                .createCycle(userId, CreateCycle.Start(requestId, null, FocusMode.EXECUTION, null))
+                .value()
+
+        assertEquals(null, cycle.plannedMinutes)
+        assertEquals(null, cycle.minutes)
+    }
 
     @Test
     fun start_usesTheServerClock() {
@@ -290,7 +322,7 @@ private class InMemoryCycles : CycleRepository {
         nodeId: NodeId?,
         mode: FocusMode,
         startedAt: Instant,
-        plannedMinutes: Int,
+        plannedMinutes: Int?,
         minutes: Int?,
     ): ServiceResult<IdempotentInsert<Cycle>> {
         byRequest[requestId]?.let {

@@ -30,7 +30,7 @@ class LedgerFixtures(private val connection: Connection) {
         userId: UUID,
         nodeId: UUID? = null,
         minutes: Int? = null,
-        plannedMinutes: Int = 50,
+        plannedMinutes: Int? = 50,
         requestId: UUID = UUID.randomUUID(),
     ): UUID =
         UUID.fromString(

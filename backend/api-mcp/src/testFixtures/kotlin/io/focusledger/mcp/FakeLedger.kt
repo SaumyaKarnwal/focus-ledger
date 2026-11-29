@@ -8,6 +8,7 @@ import io.focusledger.core.ServiceResult
 import io.focusledger.core.UserId
 import io.focusledger.core.account.Account
 import io.focusledger.core.account.AccountService
+import io.focusledger.core.account.Feature
 import io.focusledger.core.account.Settings
 import io.focusledger.core.account.SettingsUpdate
 import io.focusledger.core.account.SignInCredential
@@ -151,7 +152,8 @@ class FakeLedger(private val clock: Clock) : LedgerService {
                             ServiceError.FailedPrecondition(ServiceError.Rule.SECOND_RUNNING_CYCLE)
                         )
                     }
-                    if (request.plannedMinutes !in 1..1440) {
+                    val planned = request.plannedMinutes
+                    if (planned != null && planned !in 1..1440) {
                         return invalid("planned_minutes", "must be 1 to 1440")
                     }
                     Cycle(
@@ -232,6 +234,12 @@ class FakeAccounts : AccountService {
 
     override fun getAccount(userId: UserId): ServiceResult<Account> =
         ServiceResult.Success(Account(userId, "user@example.com", Instant.EPOCH))
+
+    /** The flags per user. A user with no entry has none. */
+    val features = mutableMapOf<UserId, Set<Feature>>()
+
+    override fun getFeatures(userId: UserId): ServiceResult<Set<Feature>> =
+        ServiceResult.Success(features[userId].orEmpty())
 
     override fun getSettings(userId: UserId): ServiceResult<Settings> =
         ServiceResult.Success(

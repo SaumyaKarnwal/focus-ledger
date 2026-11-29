@@ -98,7 +98,7 @@ class LedgerToolsTest {
             ),
         )
 
-    private fun runningCycle(userId: UserId, node: Node?, startedAt: String, planned: Int): Cycle =
+    private fun runningCycle(userId: UserId, node: Node?, startedAt: String, planned: Int?): Cycle =
         ledger.addCycle(
             userId,
             Cycle(
@@ -558,6 +558,25 @@ class LedgerToolsTest {
         }
 
         @Test
+        fun stopwatch_logsTheElapsedMinutes() {
+            runningCycle(userA, book, "2026-11-01T17:00:00Z", null)
+
+            val text = call(userA, STOP_CYCLE).succeeds()
+
+            assertEquals(180, ledger.cyclesOf(userA).single().minutes)
+            assertContains(text, "Logged 3h on the stopwatch.")
+        }
+
+        @Test
+        fun stopwatch_afterOneDay_logs1440Minutes() {
+            runningCycle(userA, book, "2026-10-30T17:00:00Z", null)
+
+            call(userA, STOP_CYCLE).succeeds()
+
+            assertEquals(1440, ledger.cyclesOf(userA).single().minutes)
+        }
+
+        @Test
         fun underOneMinute_logsOneMinute() {
             runningCycle(userA, null, "2026-11-01T19:59:30Z", 25)
 
@@ -604,6 +623,13 @@ class LedgerToolsTest {
                 call(userA, GET_RUNNING_CYCLE).succeeds(),
                 "the planned 1h 30m have passed, so stop_cycle logs 1h 30m.",
             )
+        }
+
+        @Test
+        fun stopwatch_saysTheTimeSoFar() {
+            runningCycle(userA, null, "2026-11-01T17:00:00Z", null)
+
+            assertContains(call(userA, GET_RUNNING_CYCLE).succeeds(), "stopwatch, 3h so far.")
         }
 
         @Test

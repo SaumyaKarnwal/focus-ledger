@@ -82,7 +82,7 @@ A stopwatch cycle counts up. It has no planned length and no bell. Pause and res
 
 - `CreateCycleRequest` with `planned_minutes = 0` and no `minutes` starts a stopwatch. It needs the `stopwatch` flag.
 - `CyclePb.planned_minutes = 0` means a stopwatch cycle. The server maps `NULL ↔ 0`.
-- A hand entry with `planned_minutes = 0` stays `INVALID_ARGUMENT`.
+- A hand entry ignores `planned_minutes = 0`, as before. Its planned length is its `minutes`, so a hand entry is never a stopwatch cycle.
 
 ### Rules
 

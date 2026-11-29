@@ -6,6 +6,7 @@ import io.focusledger.core.ledger.CoreLedgerService
 import io.focusledger.data.JdbcAgentConnectionRepository
 import io.focusledger.data.JooqAccountRepository
 import io.focusledger.data.JooqCycleRepository
+import io.focusledger.data.JooqFeatureRepository
 import io.focusledger.data.JooqNodeRepository
 import io.focusledger.data.JooqSettingsRepository
 import io.focusledger.data.JooqTransactor
@@ -39,12 +40,14 @@ fun main() {
                         JooqCycleRepository(database),
                         JooqTransactor(database),
                         clock,
+                        JooqFeatureRepository(database),
                     ),
                 account =
                     CoreAccountService(
                         verifier = GoogleIdTokenVerifier.forGoogle(config.googleClientId),
                         accounts = JooqAccountRepository(database),
                         settings = JooqSettingsRepository(database),
+                        features = JooqFeatureRepository(database),
                     ),
                 agentConnections = JdbcAgentConnectionRepository(dataSource),
                 clientMetadata = HttpClientMetadataSource(),

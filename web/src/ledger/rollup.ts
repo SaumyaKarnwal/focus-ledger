@@ -138,11 +138,19 @@ export function estimateProgress(node: NodePb): EstimateProgress {
   };
 }
 
-/** Planned minutes against logged minutes per mode, over all logged cycles. */
+/** A stopwatch cycle counts up and has no planned length (planned_minutes 0). */
+export function isStopwatch(cycle: { plannedMinutes: number }): boolean {
+  return cycle.plannedMinutes === 0;
+}
+
+/** Planned minutes against logged minutes per mode, over the logged countdown cycles. */
 export function plannedVsActual(
   nodes: readonly NodePb[],
 ): ByMode<PlannedVsActual> {
-  const logged = nodes.flatMap((node) => node.cycles).filter(isLogged);
+  const logged = nodes
+    .flatMap((node) => node.cycles)
+    .filter(isLogged)
+    .filter((cycle) => !isStopwatch(cycle));
   return byMode((mode) =>
     logged
       .filter((cycle) => cycle.mode === mode)

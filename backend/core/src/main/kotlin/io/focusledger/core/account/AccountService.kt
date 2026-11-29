@@ -13,6 +13,8 @@ interface AccountService {
 
     fun getAccount(userId: UserId): ServiceResult<Account>
 
+    fun getFeatures(userId: UserId): ServiceResult<Set<Feature>>
+
     fun getSettings(userId: UserId): ServiceResult<Settings>
 
     fun updateSettings(userId: UserId, update: SettingsUpdate): ServiceResult<Settings>

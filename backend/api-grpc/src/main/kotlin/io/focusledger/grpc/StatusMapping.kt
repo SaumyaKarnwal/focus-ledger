@@ -2,6 +2,7 @@ package io.focusledger.grpc
 
 import io.focusledger.core.ServiceError
 import io.focusledger.core.ServiceResult
+import io.focusledger.core.account.FEATURE_NOT_ENABLED
 import io.grpc.Status
 import io.grpc.StatusException
 
@@ -17,6 +18,8 @@ internal fun ServiceError.toStatus(): Status =
                     ServiceError.Resource.CYCLE -> "No cycle for $field."
                 }
             )
+        is ServiceError.PermissionDenied ->
+            Status.PERMISSION_DENIED.withDescription(FEATURE_NOT_ENABLED)
         is ServiceError.FailedPrecondition ->
             Status.FAILED_PRECONDITION.withDescription(
                 when (rule) {

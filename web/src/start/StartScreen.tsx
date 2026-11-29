@@ -1,5 +1,9 @@
 import { type ReactNode, useState } from "react";
-import { FocusMode, type NodePb } from "../gen/focusledger/v1/model_pb";
+import {
+  Feature,
+  FocusMode,
+  type NodePb,
+} from "../gen/focusledger/v1/model_pb";
 import { LOGGED_MODES, type LoggedMode } from "../ledger/rollup";
 import { modeKey } from "../modes/modes";
 import {
@@ -80,6 +84,8 @@ export function StartScreen({
   const [nodeId, setNodeId] = useState(first.nodeId);
   const [mode, setMode] = useState<LoggedMode>(first.mode);
   const [minutes, setMinutes] = useState(first.minutes);
+  const canStopwatch = data.features?.includes(Feature.STOPWATCH) ?? false;
+  const [stopwatch, setStopwatch] = useState(false);
   const strip = taskStrip(data, nodeId);
   const [picking, setPicking] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -191,34 +197,66 @@ export function StartScreen({
         </div>
       </section>
       <section className="start-clock" aria-label="Length">
-        <div className="start-stepper">
-          <button
-            type="button"
-            className="start-step"
-            aria-label="Five minutes less"
-            onClick={() => step(-LENGTH_STEP)}
+        {canStopwatch && (
+          <div
+            className="start-kind"
+            role="radiogroup"
+            aria-label="Timer or stopwatch"
           >
-            −
-          </button>
-          <output className="start-time" aria-label="Length">
-            {`${minutes}:00`}
-          </output>
-          <button
-            type="button"
-            className="start-step"
-            aria-label="Five minutes more"
-            onClick={() => step(LENGTH_STEP)}
-          >
-            +
-          </button>
-        </div>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!stopwatch}
+              onClick={() => setStopwatch(false)}
+            >
+              Timer
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={stopwatch}
+              onClick={() => setStopwatch(true)}
+            >
+              Stopwatch
+            </button>
+          </div>
+        )}
+        {stopwatch ? (
+          <div className="start-stepper">
+            <output className="start-time" aria-label="Stopwatch">
+              0:00
+            </output>
+          </div>
+        ) : (
+          <div className="start-stepper">
+            <button
+              type="button"
+              className="start-step"
+              aria-label="Five minutes less"
+              onClick={() => step(-LENGTH_STEP)}
+            >
+              −
+            </button>
+            <output className="start-time" aria-label="Length">
+              {`${minutes}:00`}
+            </output>
+            <button
+              type="button"
+              className="start-step"
+              aria-label="Five minutes more"
+              onClick={() => step(LENGTH_STEP)}
+            >
+              +
+            </button>
+          </div>
+        )}
         <div className="start-actions">
           <button
             type="button"
             className="screen-cta"
             aria-label="Start"
             disabled={busy}
-            onClick={() => onStart(nodeId, mode, minutes)}
+            onClick={() => onStart(nodeId, mode, stopwatch ? 0 : minutes)}
           >
             START
           </button>

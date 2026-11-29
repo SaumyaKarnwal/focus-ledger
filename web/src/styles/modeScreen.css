@@ -224,6 +224,38 @@
   align-items: center;
   gap: calc(30 * var(--u, 1px));
 }
+.start-kind {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--on-screen-plate);
+}
+.start-kind button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--on-screen-strong);
+  font: inherit;
+  font-size: 16px;
+  opacity: 0.6;
+  transition:
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+.start-kind button[aria-checked="true"] {
+  background: var(--screen-cta-bg);
+  color: var(--screen-cta-fg);
+  opacity: 1;
+}
+.screen-clock-note {
+  margin: 12px 0 0;
+  font-size: 16px;
+  color: var(--on-screen-strong);
+}
 .start-stepper {
   display: flex;
   align-items: center;

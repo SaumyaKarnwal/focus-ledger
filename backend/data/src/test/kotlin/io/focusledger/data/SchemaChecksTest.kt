@@ -172,6 +172,20 @@ class SchemaChecksTest {
         )
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "UPDATE ledger.cycle SET planned_minutes = 50",
+        "UPDATE ledger.cycle SET planned_minutes = NULL",
+    )
+    fun stopwatchPlannedMinutes_neverChange(update: String) {
+        val userId = fixtures.newUser()
+        val stopwatch = fixtures.newCycle(userId, minutes = 50, plannedMinutes = null)
+        val countdown = fixtures.newCycle(userId, minutes = 50)
+        val target = if (update.endsWith("NULL")) countdown else stopwatch
+
+        app.assertFails(CHECK_VIOLATION, "$update WHERE user_id = ? AND id = ?", userId, target)
+    }
+
     @Test
     fun check12_filingInboxCycle_isAcceptedOnce() {
         val userId = fixtures.newUser()

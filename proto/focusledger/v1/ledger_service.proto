@@ -51,6 +51,7 @@ message GetAccountRequest {}
 
 message GetAccountResponse {
   AccountPb account = 1;
+  repeated Feature features = 2;
 }
 
 // ---------------------------------------------------------------------------
@@ -121,6 +122,7 @@ message ListNodesResponse {
 // ---------------------------------------------------------------------------
 
 // Without minutes: starts a cycle now. The server rejects a second running cycle.
+// Without minutes and with planned_minutes 0: starts a stopwatch (feature flag "stopwatch").
 // With minutes and started_at: writes a hand entry.
 message CreateCycleRequest {
   // Required UUID, made by the client per action. A repeat returns the existing cycle.

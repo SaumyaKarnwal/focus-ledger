@@ -191,6 +191,22 @@ describe("plannedVsActual", () => {
       byModeFromJson(exampleExpected.plannedVsActual),
     );
   });
+
+  test("plannedVsActual_leavesOutStopwatchCycles", () => {
+    const stopwatch = create(CyclePbSchema, {
+      ...loggedCycle(FocusMode.SHALLOW, 70),
+      plannedMinutes: 0,
+    });
+    const node = create(NodePbSchema, {
+      cycles: [loggedCycle(FocusMode.SHALLOW, 25), stopwatch],
+    });
+
+    expect(plannedVsActual([node])[FocusMode.SHALLOW]).toEqual({
+      doneCycles: 1,
+      plannedMinutes: 25,
+      minutes: 25,
+    });
+  });
 });
 
 function loggedCycle(mode: FocusMode, minutes: number) {
