@@ -59,6 +59,7 @@ class LedgerTools(
             LIST_CYCLES to ::listCycles,
             LOG_EPISODE to episodeTools::logEpisode,
             END_EPISODE to episodeTools::endEpisode,
+            DELETE_EPISODE to episodeTools::deleteEpisode,
             LIST_EPISODES to
                 { userId, arguments ->
                     val zone = arguments.timeZone()

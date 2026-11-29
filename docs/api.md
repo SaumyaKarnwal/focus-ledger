@@ -56,7 +56,7 @@ Split into more services only when a real trigger appears: a second team, a work
 
 ## RPCs
 
-16 RPCs in `LedgerService`, grouped by section. Six of them belong to the flagged personal features. Each one earns its place. There is no RPC per screen and no RPC per action.
+17 RPCs in `LedgerService`, grouped by section. Seven of them belong to the flagged personal features. Each one earns its place. There is no RPC per screen and no RPC per action.
 
 | Section | RPCs |
 |---|---|
@@ -64,7 +64,7 @@ Split into more services only when a real trigger appears: a second team, a work
 | Settings | `GetSettings`, `UpdateSettings` |
 | Nodes | `CreateNode`, `UpdateNode`, `ListNodes` |
 | Cycles | `CreateCycle`, `UpdateCycle` |
-| Episodes (flag `episodes`) | `CreateEpisode`, `UpdateEpisode`, `ListEpisodes` |
+| Episodes (flag `episodes`) | `CreateEpisode`, `UpdateEpisode`, `ListEpisodes`, `DeleteEpisode` |
 | Shortcut token (flag `shortcut_token`) | `CreateShortcutToken`, `GetShortcutToken`, `RevokeShortcutToken` |
 
 Every `Update*` request carries a `google.protobuf.FieldMask` that names the fields to change. One request can change several fields: list each path in the mask, for example `["name", "estimates"]`. In proto3, a missing field and a zero value look the same, so the mask is the only way to tell them apart.
@@ -248,6 +248,7 @@ service LedgerService {
   rpc CreateEpisode(CreateEpisodeRequest) returns (CreateEpisodeResponse);
   rpc UpdateEpisode(UpdateEpisodeRequest) returns (UpdateEpisodeResponse);
   rpc ListEpisodes(ListEpisodesRequest) returns (ListEpisodesResponse);
+  rpc DeleteEpisode(DeleteEpisodeRequest) returns (DeleteEpisodeResponse);
 
   // Shortcut token (feature flag "shortcut_token")
   rpc CreateShortcutToken(CreateShortcutTokenRequest) returns (CreateShortcutTokenResponse);
@@ -544,8 +545,9 @@ message CreateEpisodeResponse {
   EpisodePb episode = 1;
 }
 
-// Paths in update_mask: "ended_at" (once), "intensity", "trigger", "helped", "note".
-// A path with its field unset clears the field, except "ended_at".
+// Paths in update_mask: "emotion", "started_at", "ended_at", "intensity", "trigger", "helped", "note".
+// A path with its field unset clears the field, except "emotion", "started_at", and "ended_at",
+// which are required in the mask.
 message UpdateEpisodeRequest {
   string episode_id = 1;
   google.protobuf.Timestamp ended_at = 2;
@@ -554,6 +556,8 @@ message UpdateEpisodeRequest {
   string helped = 5;
   string note = 6;
   google.protobuf.FieldMask update_mask = 7;
+  Emotion emotion = 8;
+  google.protobuf.Timestamp started_at = 9;
 }
 
 message UpdateEpisodeResponse {
@@ -568,6 +572,13 @@ message ListEpisodesRequest {
 message ListEpisodesResponse {
   repeated EpisodePb episodes = 1;
 }
+
+// Hides the episode from every list. The row stays.
+message DeleteEpisodeRequest {
+  string episode_id = 1;
+}
+
+message DeleteEpisodeResponse {}
 
 // ---------------------------------------------------------------------------
 // Shortcut token

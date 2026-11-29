@@ -235,3 +235,41 @@
     padding: 18px 18px 10px;
   }
 }
+
+.episode-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.episode-delete-ask {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--over-estimate);
+  font: inherit;
+  font-size: 14px;
+}
+.episode-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.episode-delete button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.episode-delete .episode-delete-yes {
+  border-color: var(--over-estimate);
+  background: var(--over-estimate);
+  color: var(--accent-on);
+}

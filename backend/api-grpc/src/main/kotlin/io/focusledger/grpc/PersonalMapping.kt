@@ -86,6 +86,8 @@ internal fun CreateEpisodeRequest.toCore(): CreateEpisode =
 internal fun UpdateEpisodeRequest.toCore(): EpisodeUpdate =
     EpisodeUpdate(
         mask = maskFields(updateMask.pathsList, EPISODE_PATHS),
+        emotion = if (emotion == Model.Emotion.EMOTION_UNSPECIFIED) null else emotion.toCore(),
+        startedAt = if (hasStartedAt()) startedAt.toInstant() else null,
         endedAt = if (hasEndedAt()) endedAt.toInstant() else null,
         intensity = if (hasIntensity()) intensity else null,
         trigger = trigger.toCore(),
@@ -95,6 +97,8 @@ internal fun UpdateEpisodeRequest.toCore(): EpisodeUpdate =
 
 private val EPISODE_PATHS =
     mapOf(
+        "emotion" to EpisodeField.EMOTION,
+        "started_at" to EpisodeField.STARTED_AT,
         "ended_at" to EpisodeField.ENDED_AT,
         "intensity" to EpisodeField.INTENSITY,
         "trigger" to EpisodeField.TRIGGER,

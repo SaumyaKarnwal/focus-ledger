@@ -62,13 +62,13 @@ class FakeEpisodes(private val clock: Clock, private val accounts: FakeAccounts)
             )
         }
         val stored = own[index]
-        if (EpisodeField.ENDED_AT in update.mask && stored.endedAt != null) {
-            return ServiceResult.Failure(
-                ServiceError.FailedPrecondition(ServiceError.Rule.EPISODE_ALREADY_ENDED)
-            )
-        }
         val changed =
             stored.copy(
+                emotion =
+                    if (EpisodeField.EMOTION in update.mask) update.emotion!! else stored.emotion,
+                startedAt =
+                    if (EpisodeField.STARTED_AT in update.mask) update.startedAt!!
+                    else stored.startedAt,
                 endedAt =
                     if (EpisodeField.ENDED_AT in update.mask) update.endedAt else stored.endedAt,
                 intensity =
@@ -83,6 +83,18 @@ class FakeEpisodes(private val clock: Clock, private val accounts: FakeAccounts)
         episodes[userId] = own
         return ServiceResult.Success(changed)
     }
+
+    override fun deleteEpisode(userId: UserId, episodeId: EpisodeId): ServiceResult<Unit> {
+        gate(userId)?.let {
+            return it
+        }
+        val own = episodes[userId] ?: return notFoundEpisode()
+        return if (own.removeIf { it.id == episodeId }) ServiceResult.Success(Unit)
+        else notFoundEpisode()
+    }
+
+    private fun notFoundEpisode(): ServiceResult.Failure =
+        ServiceResult.Failure(ServiceError.NotFound(ServiceError.Resource.EPISODE, "episode_id"))
 
     override fun listEpisodes(userId: UserId, period: Period?): ServiceResult<List<Episode>> =
         gate(userId)

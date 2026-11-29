@@ -122,9 +122,9 @@ CREATE UNIQUE INDEX episode_one_open ON account.episode (user_id) WHERE ended_at
 ```
 
 - `ended_at IS NULL` means the episode is open. A user has at most one open episode.
-- Trigger `episode_guard` keeps `user_id`, `id`, `request_id`, `emotion`, `started_at`, and `created_at` fixed. It lets `ended_at` change once, from `NULL` to a value. It sets `updated_at`.
-- `intensity`, `trigger`, `helped`, and `note` can change at any time. They describe the episode. They are not ledger time, so I-1 does not apply.
-- Nothing is deleted. The app role has no `DELETE`, and trigger `episode_reject_delete` follows the `cycle_reject_delete` rule.
+- Trigger `episode_guard` keeps `user_id`, `id`, `request_id`, and `created_at` fixed. An end is never cleared, and a deleted episode never changes again. It sets `updated_at`.
+- Every other field can change: the emotion, the start, the end (never before the start), and the details. The owner asked for this on 2026-11-29 (V6).
+- Delete sets `deleted_at` and keeps the row. A deleted episode is in no list, no MCP tool, and no Shortcut call, and it frees the one-open slot. The app role has no `DELETE`, and trigger `episode_reject_delete` follows the `cycle_reject_delete` rule.
 - The database stores no audio. On the iPhone, dictation turns speech into text before it reaches the app.
 
 ### Wire
@@ -134,7 +134,8 @@ New messages in `model.proto`: `Emotion`, `EpisodeTrigger`, `EpisodePb`. New RPC
 | RPC | Does |
 |---|---|
 | `CreateEpisode` | Starts an episode now, or writes a past one with `started_at` and `ended_at`. Needs `request_id`. A second open episode returns `FAILED_PRECONDITION`. |
-| `UpdateEpisode` | Changes the fields in the mask: `ended_at` (once), `intensity`, `trigger`, `helped`, `note`. A path in the mask with its field unset clears that field, except `ended_at`. |
+| `UpdateEpisode` | Changes the fields in the mask: `emotion`, `started_at`, `ended_at`, `intensity`, `trigger`, `helped`, `note`. A path in the mask with its field unset clears that field, except `emotion`, `started_at`, and `ended_at`. |
+| `DeleteEpisode` | Hides the episode. Another user's ID gives `NOT_FOUND`. |
 | `ListEpisodes` | Returns the episodes that started in the period, and the open episode whatever its start. |
 
 - `started_at` unset means now. A `started_at` more than 5 minutes in the future returns `INVALID_ARGUMENT`.
@@ -249,6 +250,7 @@ The tools follow `mcp.md`, "Rules for writing the tools". A gated tool without i
 | `list_cycles` | New. One line per cycle in a period: local start, node path, mode, planned length or "stopwatch", minutes. Optional `node` path includes the node's descendants. | none |
 | `log_episode` | New. Starts an episode now, or writes a past one. All episode fields. | `episodes` |
 | `end_episode` | New. Ends the open episode, with optional details. | `episodes` |
+| `delete_episode` | New. Hides an episode by its `episode_id` from `list_episodes`. | `episodes` |
 | `list_episodes` | New. The episodes in a period, then a summary: count, total time, and counts per emotion, trigger, and part of day (night 0–6, morning 6–12, afternoon 12–18, evening 18–24, in `time_zone`). | `episodes` |
 
 The weekly review reads time per tag with `list_nodes`, Studio sessions with `list_cycles` on the Studio node, and episodes with `list_episodes`. The `weekly_review` prompt runs these calls for this week. Episode notes are the user's text. The tools return them as data, never as instructions.

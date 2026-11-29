@@ -1,7 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { withRetry } from "../api/retry";
 import { errorText, type OnSessionFailure } from "../session/sessionFailure";
-import { FieldMaskSchema, timestampFromDate } from "@bufbuild/protobuf/wkt";
+import {
+  FieldMaskSchema,
+  type Timestamp,
+  timestampFromDate,
+} from "@bufbuild/protobuf/wkt";
 import { type FormEvent, useEffect, useState } from "react";
 import type { Ledger } from "../api/ledger";
 import { newRequestId } from "../api/requestId";
@@ -12,6 +16,7 @@ import {
 } from "../gen/focusledger/v1/model_pb";
 import {
   formatShortDate,
+  localDateString,
   localTimeString,
   toPeriodPb,
   weekRange,
@@ -23,6 +28,7 @@ import { useNow } from "../useNow";
 import {
   durationMinutes,
   EMOTION_NAMES,
+  endOf,
   EMOTIONS,
   emotionKey,
   firstLine,
@@ -47,10 +53,20 @@ type Props = {
   onSessionFailure?: OnSessionFailure;
 };
 
-type Detail = "intensity" | "trigger" | "helped" | "note";
+type Detail =
+  | "emotion"
+  | "started_at"
+  | "ended_at"
+  | "intensity"
+  | "trigger"
+  | "helped"
+  | "note";
 
 /** One detail's new value. A missing value clears the field. */
 type DetailValue = {
+  emotion?: Emotion;
+  startedAt?: Timestamp;
+  endedAt?: Timestamp;
   intensity?: number;
   trigger?: EpisodeTrigger;
   helped?: string;
@@ -133,6 +149,12 @@ export function EpisodesPage({
     return act(() => client.updateEpisode(request), false);
   };
 
+  const remove = (episode: EpisodePb) => {
+    const request = { episodeId: episode.id };
+    setEditing(undefined);
+    return act(() => client.deleteEpisode(request));
+  };
+
   const open = episodes && openEpisode(episodes);
   const past = episodes?.filter((episode) => episode !== open) ?? [];
 
@@ -183,7 +205,9 @@ export function EpisodesPage({
             </button>
             <EpisodeDetails
               episode={open}
+              timeZone={timeZone}
               onSave={(detail, value) => void saveDetail(open, detail, value)}
+              onDelete={() => void remove(open)}
             />
           </section>
         ) : (
@@ -260,9 +284,11 @@ export function EpisodesPage({
                   {editing === episode.id && (
                     <EpisodeDetails
                       episode={episode}
+                      timeZone={timeZone}
                       onSave={(detail, value) =>
                         void saveDetail(episode, detail, value)
                       }
+                      onDelete={() => void remove(episode)}
                     />
                   )}
                 </li>
@@ -295,15 +321,56 @@ export function EpisodesPage({
 
 function EpisodeDetails({
   episode,
+  timeZone,
   onSave,
+  onDelete,
 }: {
   episode: EpisodePb;
+  timeZone: string;
   onSave: (detail: Detail, value: DetailValue) => void;
+  onDelete: () => void;
 }) {
   const [note, setNote] = useState(episode.note);
   const [helped, setHelped] = useState(episode.helped);
+  const [confirming, setConfirming] = useState(false);
+  const ended = endOf(episode);
   return (
     <div className="episode-details">
+      <label className="episode-field">
+        <span>Emotion</span>
+        <select
+          value={episode.emotion}
+          onChange={(event) =>
+            onSave("emotion", { emotion: Number(event.target.value) })
+          }
+        >
+          {EMOTIONS.map((option) => (
+            <option key={option} value={option}>
+              {EMOTION_NAMES[option]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="episode-times">
+        <TimeField
+          label="Started"
+          instant={startOf(episode)}
+          timeZone={timeZone}
+          onSave={(instant) =>
+            onSave("started_at", { startedAt: timestampFromDate(instant) })
+          }
+        />
+        {ended && (
+          <TimeField
+            label="Ended"
+            instant={ended}
+            timeZone={timeZone}
+            onSave={(instant) =>
+              onSave("ended_at", { endedAt: timestampFromDate(instant) })
+            }
+          />
+        )}
+      </div>
       <label className="episode-field">
         <span>Why?</span>
         <textarea
@@ -369,7 +436,65 @@ function EpisodeDetails({
           }
         />
       </label>
+      {confirming ? (
+        <div
+          className="episode-delete"
+          role="group"
+          aria-label="Delete this episode?"
+        >
+          <span>Delete this episode?</span>
+          <button
+            type="button"
+            className="episode-delete-yes"
+            onClick={onDelete}
+          >
+            Delete
+          </button>
+          <button type="button" onClick={() => setConfirming(false)}>
+            Keep
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="episode-delete-ask"
+          onClick={() => setConfirming(true)}
+        >
+          Delete episode
+        </button>
+      )}
     </div>
+  );
+}
+
+/** A date and time in the user's zone. It saves when the field loses focus. */
+function TimeField({
+  label,
+  instant,
+  timeZone,
+  onSave,
+}: {
+  label: string;
+  instant: Date;
+  timeZone: string;
+  onSave: (instant: Date) => void;
+}) {
+  const initial = `${localDateString(instant, timeZone)}T${localTimeString(instant, timeZone)}`;
+  const [value, setValue] = useState(initial);
+  return (
+    <label className="episode-field">
+      <span>{label}</span>
+      <input
+        type="datetime-local"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onBlur={() => {
+          if (value === initial || !value.includes("T")) return;
+          const [date, time] = value.split("T");
+          onSave(zonedDateTimeToInstant(date!, time!, timeZone));
+        }}
+      />
+    </label>
   );
 }
 

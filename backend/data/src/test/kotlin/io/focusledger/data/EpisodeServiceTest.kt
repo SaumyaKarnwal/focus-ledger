@@ -129,13 +129,18 @@ class EpisodeServiceTest {
 
         assertEquals(services.clock.now, ended.endedAt)
         assertEquals("a walk", ended.helped)
-        assertFailure(
-            ServiceError.FailedPrecondition(Rule.EPISODE_ALREADY_ENDED),
-            episodes.updateEpisode(
-                userId,
-                episode.id,
-                EpisodeUpdate(setOf(EpisodeField.ENDED_AT), endedAt = services.clock.now),
-            ),
+        val laterEnd = services.clock.now.plusSeconds(60)
+        services.clock.now = laterEnd
+        assertEquals(
+            laterEnd,
+            episodes
+                .updateEpisode(
+                    userId,
+                    episode.id,
+                    EpisodeUpdate(setOf(EpisodeField.ENDED_AT), endedAt = laterEnd),
+                )
+                .value()
+                .endedAt,
         )
         val noted =
             episodes
@@ -203,13 +208,101 @@ class EpisodeServiceTest {
     }
 
     @Test
-    fun database_keepsEmotionAndRejectsDelete() {
+    fun update_changesEmotionAndStart_butNotPastTheEnd() {
+        val now = services.clock.now
+        val episode =
+            episodes
+                .createEpisode(
+                    userId,
+                    start(Emotion.SAD)
+                        .copy(
+                            startedAt = now.minus(Duration.ofHours(2)),
+                            endedAt = now.minus(Duration.ofHours(1)),
+                        ),
+                )
+                .value()
+
+        val edited =
+            episodes
+                .updateEpisode(
+                    userId,
+                    episode.id,
+                    EpisodeUpdate(
+                        setOf(EpisodeField.EMOTION, EpisodeField.STARTED_AT),
+                        emotion = Emotion.HURT,
+                        startedAt = now.minus(Duration.ofMinutes(150)),
+                    ),
+                )
+                .value()
+
+        assertEquals(Emotion.HURT, edited.emotion)
+        assertEquals(now.minus(Duration.ofMinutes(150)), edited.startedAt)
+        assertFailure(
+            ServiceError.InvalidArgument("ended_at", "must not be before started_at"),
+            episodes.updateEpisode(
+                userId,
+                episode.id,
+                EpisodeUpdate(
+                    setOf(EpisodeField.STARTED_AT),
+                    startedAt = now.minus(Duration.ofMinutes(30)),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun delete_hidesTheEpisodeAndFreesTheOpenSlot() {
+        val open = episodes.createEpisode(userId, start(Emotion.SAD)).value()
+
+        episodes.deleteEpisode(userId, open.id).value()
+
+        assertEquals(emptyList<Any>(), episodes.listEpisodes(userId, null).value())
+        assertNull(episodes.getOpenEpisode(userId).value())
+        assertEquals(
+            Emotion.ANGRY,
+            episodes.createEpisode(userId, start(Emotion.ANGRY)).value().emotion,
+        )
+        assertFailure(
+            ServiceError.NotFound(ServiceError.Resource.EPISODE, "episode_id"),
+            episodes.deleteEpisode(userId, open.id),
+        )
+        assertFailure(
+            ServiceError.NotFound(ServiceError.Resource.EPISODE, "episode_id"),
+            episodes.updateEpisode(
+                userId,
+                open.id,
+                EpisodeUpdate(setOf(EpisodeField.NOTE), note = "x"),
+            ),
+        )
+    }
+
+    @Test
+    fun delete_episodeOfAnotherUser_isNotFoundAndKeepsIt() {
         val episode = episodes.createEpisode(userId, start(Emotion.SAD)).value()
+        val other = services.newUser().also { services.enable(it, Feature.EPISODES) }
+
+        assertFailure(
+            ServiceError.NotFound(ServiceError.Resource.EPISODE, "episode_id"),
+            episodes.deleteEpisode(other, episode.id),
+        )
+        assertEquals(listOf(episode), episodes.listEpisodes(userId, null).value())
+    }
+
+    @Test
+    fun database_rejectsRowDeleteAndClearingTheEnd() {
+        val now = services.clock.now
+        val episode =
+            episodes
+                .createEpisode(
+                    userId,
+                    start(Emotion.SAD).copy(startedAt = now.minusSeconds(600), endedAt = now),
+                )
+                .value()
 
         connectAs(MIGRATE).use { owner ->
             owner.assertFails(
                 CHECK_VIOLATION,
-                "UPDATE account.episode SET emotion = 'angry' WHERE user_id = ? AND id = ?",
+                "UPDATE account.episode SET ended_at = NULL WHERE user_id = ? AND id = ?",
                 userId.value,
                 episode.id.value,
             )

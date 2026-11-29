@@ -131,6 +131,7 @@ class LedgerMcpServerTest {
                 LIST_CYCLES,
                 LOG_EPISODE,
                 END_EPISODE,
+                DELETE_EPISODE,
                 LIST_EPISODES,
             ),
             names,
