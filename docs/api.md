@@ -69,6 +69,8 @@ Every `Update*` request carries a `google.protobuf.FieldMask` that names the fie
 
 The mask is required. A missing or empty mask returns `INVALID_ARGUMENT`. This deviates from AIP-134, which treats a missing mask as "all populated fields". With explicit fields, that rule could silently reopen a node (`closed = false`) or clear its estimates.
 
+The flagged personal features add six RPCs (`CreateEpisode`, `UpdateEpisode`, `ListEpisodes`, `CreateShortcutToken`, `GetShortcutToken`, `RevokeShortcutToken`), `GetAccountResponse.features`, and the stopwatch meaning of `planned_minutes = 0`. They return `PERMISSION_DENIED` when the flag is off. See [`personal-features.md`](personal-features.md).
+
 ### Account
 
 `DeleteAccount` is not in v1. It returns before an iOS release, because Apple's App Store rules require in-app account deletion.
@@ -465,4 +467,5 @@ message UpdateCycleResponse {
 | `UNAUTHENTICATED` | No valid session, or a `SignIn` token that fails the checks or has an unverified email. |
 | `INVALID_ARGUMENT` | A field is missing or out of range. Examples: an empty name, minutes outside 1–1440, an unknown path in `update_mask`, a missing or empty `update_mask`, a missing `request_id`, a `request_id` reused for a different request. |
 | `NOT_FOUND` | The node or cycle does not exist for this user. Another user's ID also gives `NOT_FOUND`, so the response does not reveal that the ID exists. |
+| `PERMISSION_DENIED` | A gated call for a user without the feature flag ([`personal-features.md`](personal-features.md)). |
 | `FAILED_PRECONDITION` | A rule rejects the change: a second running cycle, minutes that go down, re-filing a filed cycle, a move under the node's own descendant. |

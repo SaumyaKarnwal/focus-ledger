@@ -185,7 +185,7 @@ Index: `(user_id, parent_id, created_at)` lists the children of a node in the or
 | `node_id` | uuid, null | Null means Inbox (I-6). Filing sets it once (FR-9.4). |
 | `mode` | focus_mode | Set at Start. Never changes (I-2). |
 | `started_at` | timestamptz | The start moment in UTC. Set at Start. Never changes. |
-| `planned_minutes` | int | Length chosen at Start, 1–1440. Never changes. For a hand entry (FR-8), it equals the entered length. |
+| `planned_minutes` | int, null | Length chosen at Start, 1–1440. Never changes. For a hand entry (FR-8), it equals the entered length. NULL means a stopwatch cycle (see [`personal-features.md`](personal-features.md)). |
 | `minutes` | int, null | NULL while the cycle runs. Stop sets it (1–1440). An extension adds to it. It never goes down. |
 | `created_at`, `updated_at` | timestamptz | `updated_at` gives sync a "changed since" cursor. |
 
@@ -315,6 +315,10 @@ I wrote a draft DDL for this design, loaded it into Postgres 15, and ran these c
 | 23 | A create without a key | rejected by `NOT NULL` |
 | 24 | A second `CreateNode` with the same key | inserts nothing; one row exists for the key |
 | 25 | A change to a cycle's `request_id` | rejected by the trigger |
+
+## Personal features
+
+The flagged features add `account.user_feature`, `account.episode`, and `account.shortcut_token`, and make `cycle.planned_minutes` nullable. See [`personal-features.md`](personal-features.md).
 
 ## Not in this schema
 

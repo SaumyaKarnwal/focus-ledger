@@ -11,7 +11,7 @@ The MCP server lets a user's AI agent read and log their work. Examples: "log 50
 | 1 | The MCP server is an adapter inside the backend. It calls the same core ledger service as the gRPC handlers. No backend rule or RPC changes for MCP. | Agreed |
 | 2 | The `list_nodes` tool returns the tree with totals for a period, computed on top of the `ListNodes` logic. | Agreed |
 | 3 | Times are UTC by default. A tool call can pass a `time_zone`, and the MCP layer converts. | Agreed |
-| 4 | Agents sign in with OAuth 2.1 only, built into our backend. No personal access tokens. | Agreed |
+| 4 | Agents sign in with OAuth 2.1 only, built into our backend. No personal access tokens. The iOS Shortcut token in [`personal-features.md`](personal-features.md) cannot reach `/mcp`. | Agreed |
 | 5 | ws-d builds the MCP tools and the OAuth sign-in together. The security review follows. See `execution-plan.md`. | Agreed |
 
 ## Architecture
@@ -41,6 +41,8 @@ flowchart TD
 | `log_cycle` | Writes a hand entry: node, mode, start, minutes | "Log 50 minutes of execution on Frontend yesterday at 3 PM" |
 | `file_cycle` | Moves an Inbox cycle to a node | "File this morning's cycle to Design" |
 | `set_estimate` | Sets a node's estimate per mode | "Estimate Backend at 3 deep focus cycles" |
+
+The flagged personal features add `list_features`, `list_cycles`, `log_episode`, `end_episode`, and `list_episodes`, and a `stopwatch` argument on `start_cycle`. See [`personal-features.md`](personal-features.md), "MCP".
 
 `list_nodes` takes `period` (`today`, `this_week`, or a start and end) and an optional `time_zone`. Its response is compact text, for example:
 

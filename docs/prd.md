@@ -322,6 +322,10 @@ The reason the app exists. Everything else is data entry for this screen.
 - No screen blocks progress pending sign-in.
 - Deleting an account deletes its data.
 
+## FR-13 — Personal features behind flags
+
+A stopwatch, an emotion episode log, a phone layout, and an iOS Shortcut token. Each one has a per-user flag. The requirements and the design are in [`personal-features.md`](personal-features.md).
+
 ## Out of scope, and what is still open
 
 **Not in v1**
