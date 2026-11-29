@@ -26,8 +26,8 @@ class LedgerToolsTest {
 
     /** Sunday 2026-11-01, 20:00 UTC. */
     private val clock = TestClock(Instant.parse("2026-11-01T20:00:00Z"))
-    private val ledger = FakeLedger(clock)
     private val accounts = FakeAccounts()
+    private val ledger = FakeLedger(clock) { accounts.features[it].orEmpty() }
     private val episodes = FakeEpisodes(clock, accounts)
     private val tools = LedgerTools(ledger, accounts, episodes, clock)
 
@@ -997,7 +997,16 @@ class LedgerToolsTest {
         }
 
         @Test
+        fun startCycle_stopwatchWithoutTheFlag_fails() {
+            val text = call(userA, START_CYCLE, "mode" to "deep_focus", "stopwatch" to true).fails()
+
+            assertContains(text, "This feature is not enabled")
+            assertTrue(ledger.cyclesOf(userA).isEmpty())
+        }
+
+        @Test
         fun startCycle_stopwatch_hasNoPlannedLength() {
+            accounts.features[userA] = setOf(Feature.STOPWATCH)
             val text =
                 call(userA, START_CYCLE, "mode" to "deep_focus", "stopwatch" to true).succeeds()
 

@@ -89,4 +89,22 @@ describe("EpisodesPage", () => {
     expect(calls).toEqual(["update ended_at"]);
     expect(screen.getByText("1 episode, 10 min in all.")).toBeTruthy();
   });
+
+  test("itPassed_rightAfterANoteSave_stillEndsTheEpisode", async () => {
+    const open = create(EpisodePbSchema, {
+      id: "open",
+      emotion: Emotion.SAD,
+      startedAt: timestampFromDate(new Date(Date.now() - 60_000)),
+    });
+    const { client, calls } = fakeClient([open]);
+    renderPage(client);
+    const [note] = await screen.findAllByRole("textbox", { name: "Why?" });
+
+    fireEvent.change(note!, { target: { value: "the call" } });
+    fireEvent.blur(note!);
+    fireEvent.click(screen.getByRole("button", { name: "It passed" }));
+
+    await screen.findByRole("heading", { name: "How do you feel?" });
+    expect(calls).toEqual(["update note", "update ended_at"]);
+  });
 });

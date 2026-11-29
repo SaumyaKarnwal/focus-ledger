@@ -9,9 +9,11 @@ import io.focusledger.core.UserId
 import io.focusledger.core.account.Account
 import io.focusledger.core.account.AccountService
 import io.focusledger.core.account.Feature
+import io.focusledger.core.account.FeatureRepository
 import io.focusledger.core.account.Settings
 import io.focusledger.core.account.SettingsUpdate
 import io.focusledger.core.account.SignInCredential
+import io.focusledger.core.account.requireFeature
 import io.focusledger.core.ledger.CreateCycle
 import io.focusledger.core.ledger.CreateNode
 import io.focusledger.core.ledger.Cycle
@@ -32,7 +34,11 @@ import java.util.UUID
  * An in-memory [LedgerService] for the tool tests, until the core services exist. It keeps each
  * user's rows apart and applies the cycle rules that the tools depend on.
  */
-class FakeLedger(private val clock: Clock) : LedgerService {
+/** [features] decides the stopwatch flag, as the core does. By default every flag is on. */
+class FakeLedger(
+    private val clock: Clock,
+    private val features: FeatureRepository = FeatureRepository { Feature.entries.toSet() },
+) : LedgerService {
     private data class Owned<T>(val userId: UserId, val requestId: RequestId?, val row: T)
 
     private val nodes = mutableListOf<Owned<Node>>()
@@ -153,6 +159,11 @@ class FakeLedger(private val clock: Clock) : LedgerService {
                         )
                     }
                     val planned = request.plannedMinutes
+                    if (planned == null) {
+                        features.requireFeature(userId, Feature.STOPWATCH)?.let {
+                            return it
+                        }
+                    }
                     if (planned != null && planned !in 1..1440) {
                         return invalid("planned_minutes", "must be 1 to 1440")
                     }

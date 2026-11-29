@@ -194,6 +194,14 @@ export function App({
     }
   }, []);
 
+  // A page that calls the ledger itself hands its errors here first.
+  const onSessionFailure = useCallback((reason: unknown): boolean => {
+    if (!isUnauthenticated(reason)) return false;
+    if (hadAccount()) startReauth.current();
+    else setScreen({ kind: "signIn" });
+    return true;
+  }, []);
+
   const screenFor = useCallback(
     (loaded: TodayData): Screen => {
       const running = todayModel(loaded, new Date(), timeZone).running;
@@ -709,7 +717,7 @@ export function App({
     (data?.features?.includes(Feature.MOBILE) ?? false) &&
     (showPage || showSession);
   const tabs = [
-    { view: "today" as const, label: "Today", onOpen: goHome },
+    { view: "today" as const, label: "Today", onOpen: () => openView("today") },
     ...(hasEpisodes
       ? [
           {
@@ -865,6 +873,7 @@ export function App({
                   data={data}
                   timeZone={timeZone}
                   retryDelaysMs={retryDelaysMs}
+                  onSessionFailure={onSessionFailure}
                   onSaved={() =>
                     void refreshWithRetry().catch((reason: unknown) =>
                       setError(String(reason)),
@@ -882,6 +891,8 @@ export function App({
               <>
                 {alert}
                 <EpisodesPage
+                  retryDelaysMs={retryDelaysMs}
+                  onSessionFailure={onSessionFailure}
                   client={active}
                   email={data.email}
                   timeZone={timeZone}

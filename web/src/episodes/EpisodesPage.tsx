@@ -1,4 +1,6 @@
 import { create } from "@bufbuild/protobuf";
+import { withRetry } from "../api/retry";
+import { errorText, type OnSessionFailure } from "../session/sessionFailure";
 import { FieldMaskSchema, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { type FormEvent, useEffect, useState } from "react";
 import type { Ledger } from "../api/ledger";
@@ -41,6 +43,8 @@ type Props = {
   onOpenSettings: () => void;
   onSignOut: () => void;
   session?: { timer?: TimerChip; homeLabel: string };
+  retryDelaysMs?: readonly number[];
+  onSessionFailure?: OnSessionFailure;
 };
 
 type Detail = "intensity" | "trigger" | "helped" | "note";
@@ -64,6 +68,8 @@ export function EpisodesPage({
   onOpenSettings,
   onSignOut,
   session,
+  retryDelaysMs,
+  onSessionFailure,
 }: Props) {
   const now = useNow();
   const [episodes, setEpisodes] = useState<EpisodePb[]>();
@@ -74,50 +80,58 @@ export function EpisodesPage({
 
   useEffect(() => {
     let current = true;
-    client
-      .listEpisodes({ period: toPeriodPb(weekRange(new Date(), timeZone)) })
-      .then(
-        (response) => current && setEpisodes(response.episodes),
-        (reason: unknown) => current && setError(String(reason)),
-      );
+    const request = { period: toPeriodPb(weekRange(new Date(), timeZone)) };
+    withRetry(() => client.listEpisodes(request), retryDelaysMs).then(
+      (response) => current && setEpisodes(response.episodes),
+      (reason: unknown) =>
+        current && !onSessionFailure?.(reason) && setError(errorText(reason)),
+    );
     return () => {
       current = false;
     };
-  }, [client, timeZone, loads]);
+  }, [client, timeZone, loads, retryDelaysMs, onSessionFailure]);
 
-  const act = async (action: () => Promise<unknown>) => {
-    setBusy(true);
+  // Starting and ending an episode lock the big buttons; a detail save never
+  // does, so a tap right after typing a note is not lost.
+  const act = async (action: () => Promise<unknown>, lock = true) => {
+    if (lock) setBusy(true);
     setError(undefined);
     try {
-      await action();
+      await withRetry(action, retryDelaysMs);
       setLoads((count) => count + 1);
     } catch (reason) {
-      setError(String(reason));
+      if (!onSessionFailure?.(reason)) setError(errorText(reason));
     } finally {
-      setBusy(false);
+      if (lock) setBusy(false);
     }
   };
 
-  const start = (emotion: Emotion) =>
-    act(() => client.createEpisode({ requestId: newRequestId(), emotion }));
+  const start = (emotion: Emotion) => {
+    const request = { requestId: newRequestId(), emotion };
+    return act(() => client.createEpisode(request));
+  };
 
-  const end = (episode: EpisodePb) =>
-    act(() =>
-      client.updateEpisode({
-        episodeId: episode.id,
-        endedAt: timestampFromDate(new Date()),
-        updateMask: create(FieldMaskSchema, { paths: ["ended_at"] }),
-      }),
-    );
+  const end = (episode: EpisodePb) => {
+    const request = {
+      episodeId: episode.id,
+      endedAt: timestampFromDate(new Date()),
+      updateMask: create(FieldMaskSchema, { paths: ["ended_at"] }),
+    };
+    return act(() => client.updateEpisode(request));
+  };
 
-  const saveDetail = (episode: EpisodePb, detail: Detail, value: DetailValue) =>
-    act(() =>
-      client.updateEpisode({
-        episodeId: episode.id,
-        ...value,
-        updateMask: create(FieldMaskSchema, { paths: [detail] }),
-      }),
-    );
+  const saveDetail = (
+    episode: EpisodePb,
+    detail: Detail,
+    value: DetailValue,
+  ) => {
+    const request = {
+      episodeId: episode.id,
+      ...value,
+      updateMask: create(FieldMaskSchema, { paths: [detail] }),
+    };
+    return act(() => client.updateEpisode(request), false);
+  };
 
   const open = episodes && openEpisode(episodes);
   const past = episodes?.filter((episode) => episode !== open) ?? [];
@@ -260,19 +274,18 @@ export function EpisodesPage({
           <PastEpisodeForm
             busy={busy}
             timeZone={timeZone}
-            onSave={(emotion, startedAt, minutes, note) =>
-              act(() =>
-                client.createEpisode({
-                  requestId: newRequestId(),
-                  emotion,
-                  startedAt: timestampFromDate(startedAt),
-                  endedAt: timestampFromDate(
-                    new Date(startedAt.getTime() + minutes * 60_000),
-                  ),
-                  note,
-                }),
-              )
-            }
+            onSave={(emotion, startedAt, minutes, note) => {
+              const request = {
+                requestId: newRequestId(),
+                emotion,
+                startedAt: timestampFromDate(startedAt),
+                endedAt: timestampFromDate(
+                  new Date(startedAt.getTime() + minutes * 60_000),
+                ),
+                note,
+              };
+              return act(() => client.createEpisode(request));
+            }}
           />
         )}
       </main>

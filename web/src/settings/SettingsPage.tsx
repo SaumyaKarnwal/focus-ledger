@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { OnSessionFailure } from "../session/sessionFailure";
 import { ShortcutSetup } from "./ShortcutSetup";
 import type { Ledger } from "../api/ledger";
 import { withRetry } from "../api/retry";
@@ -75,6 +76,7 @@ type Props = {
   data: TodayData;
   timeZone: string;
   retryDelaysMs?: readonly number[];
+  onSessionFailure?: OnSessionFailure;
   /** Called after a server write, so that Start uses the new lengths. */
   onSaved: () => void;
   onOpenStart: () => void;
@@ -102,6 +104,7 @@ export function SettingsPage({
   onOpenReport,
   onSignOut,
   session,
+  onSessionFailure,
 }: Props) {
   const now = useNow(30_000);
   const [form, setForm] = useState<SettingsForm>(() => toForm(data.settings));
@@ -384,7 +387,12 @@ export function SettingsPage({
           </SettingRow>
         </section>
         {data.features?.includes(Feature.SHORTCUT_TOKEN) && (
-          <ShortcutSetup client={client} timeZone={timeZone} />
+          <ShortcutSetup
+            client={client}
+            timeZone={timeZone}
+            retryDelaysMs={retryDelaysMs}
+            onSessionFailure={onSessionFailure}
+          />
         )}
       </main>
     </div>
