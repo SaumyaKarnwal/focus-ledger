@@ -147,10 +147,13 @@ class LedgerTools(
             }
         }
         val cycle = result.orFail()
-        val end = cycle.startedAt.plusSeconds(cycle.plannedMinutes * 60L)
-        return "Started ${formatMinutes(cycle.plannedMinutes)} of ${cycle.mode.label} " +
-            "${target(summary, cycle)}, from ${formatLocal(cycle.startedAt, zone)} " +
-            "to ${formatLocal(end, zone)} ($zone). cycle_id ${cycle.id.value}."
+        val planned = cycle.plannedMinutes
+        val length = if (planned == null) "a stopwatch" else formatMinutes(planned)
+        val until =
+            if (planned == null) ""
+            else " to ${formatLocal(cycle.startedAt.plusSeconds(planned * 60L), zone)}"
+        return "Started $length of ${cycle.mode.label} ${target(summary, cycle)}, " +
+            "from ${formatLocal(cycle.startedAt, zone)}$until ($zone). cycle_id ${cycle.id.value}."
     }
 
     private fun stopCycle(userId: UserId, arguments: ToolArguments): String {
@@ -158,14 +161,15 @@ class LedgerTools(
         val running =
             ledger.getRunningCycle(userId).orFail()
                 ?: throw ToolInputException("No cycle is running.")
-        val minutes = elapsedMinutes(running, clock.instant()).coerceIn(1, running.plannedMinutes)
+        val minutes = elapsedMinutes(running, clock.instant()).coerceIn(1, stopLimit(running))
         val cycle =
             ledger
                 .updateCycle(userId, running.id, CycleUpdate(setOf(CycleField.MINUTES), minutes))
                 .orFail()
         return "Stopped ${cycle.mode.label} ${target(loadTree(userId), cycle)}, started " +
             "${formatLocal(cycle.startedAt, zone)} ($zone). Logged ${formatMinutes(minutes)} " +
-            "of ${formatMinutes(cycle.plannedMinutes)} planned."
+            (cycle.plannedMinutes?.let { "of ${formatMinutes(it)} planned." }
+                ?: "on the stopwatch.")
     }
 
     private fun getRunningCycle(userId: UserId, arguments: ToolArguments): String {

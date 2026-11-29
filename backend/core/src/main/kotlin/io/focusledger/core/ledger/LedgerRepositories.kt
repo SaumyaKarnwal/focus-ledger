@@ -67,7 +67,7 @@ interface CycleRepository {
         nodeId: NodeId?,
         mode: FocusMode,
         startedAt: Instant,
-        plannedMinutes: Int,
+        plannedMinutes: Int?,
         minutes: Int?,
     ): ServiceResult<IdempotentInsert<Cycle>>
 

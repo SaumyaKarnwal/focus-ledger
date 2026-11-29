@@ -19,6 +19,7 @@ export async function loadToday(
     throw new Error("GetSettings sent no settings");
   return {
     email: account.account?.email ?? "",
+    features: account.features,
     settings: settingsResponse.settings,
     allTimeNodes: allTime.nodes,
     weekNodes: thisWeek.nodes,

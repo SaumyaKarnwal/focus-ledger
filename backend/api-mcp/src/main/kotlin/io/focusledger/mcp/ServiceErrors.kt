@@ -2,6 +2,7 @@ package io.focusledger.mcp
 
 import io.focusledger.core.ServiceError
 import io.focusledger.core.ServiceResult
+import io.focusledger.core.account.FEATURE_NOT_ENABLED
 
 /** The value, or a [ToolInputException] with a message that tells the agent what to do. */
 internal fun <T> ServiceResult<T>.orFail(): T =
@@ -21,6 +22,7 @@ internal fun ServiceError.agentMessage(): String =
                 ServiceError.Resource.CYCLE ->
                     "No cycle found for $field. Call list_nodes to see the Inbox cycles and their IDs."
             }
+        is ServiceError.PermissionDenied -> FEATURE_NOT_ENABLED
         is ServiceError.FailedPrecondition ->
             when (rule) {
                 ServiceError.Rule.SECOND_RUNNING_CYCLE ->

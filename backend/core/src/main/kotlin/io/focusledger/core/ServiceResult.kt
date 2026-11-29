@@ -24,6 +24,9 @@ sealed interface ServiceError {
      */
     data class NotFound(val resource: Resource, val field: String) : ServiceError
 
+    /** The user does not have the flag of a gated feature. */
+    data class PermissionDenied(val feature: io.focusledger.core.account.Feature) : ServiceError
+
     /** A rule rejects the change. */
     data class FailedPrecondition(val rule: Rule) : ServiceError
 

@@ -21,7 +21,8 @@ data class Cycle(
     val nodeId: NodeId?,
     val mode: FocusMode,
     val startedAt: Instant,
-    val plannedMinutes: Int,
+    /** Null means a stopwatch cycle, which has no planned length. */
+    val plannedMinutes: Int?,
     /** Null means the cycle is running. */
     val minutes: Int?,
 )

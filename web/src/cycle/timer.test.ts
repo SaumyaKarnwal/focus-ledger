@@ -3,11 +3,14 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { describe, expect, test } from "vitest";
 import { CyclePbSchema, FocusMode } from "../gen/focusledger/v1/model_pb";
 import {
+  clockMs,
   endTime,
   extensionRemainingMs,
   extensionTotalMinutes,
   formatCountdown,
   hasEnded,
+  limitMinutes,
+  MAX_CYCLE_MINUTES,
   minutesToLog,
   pausedMs,
   remainingMs,
@@ -100,5 +103,29 @@ describe("timer", () => {
     [90 * MINUTE_MS, "90:00"],
   ])("formatCountdown_%sMs_is%s", (ms, expected) => {
     expect(formatCountdown(ms)).toBe(expected);
+  });
+
+  describe("stopwatch", () => {
+    const stopwatch = create(CyclePbSchema, {
+      mode: FocusMode.DEEP_FOCUS,
+      plannedMinutes: 0,
+      startedAt: timestampFromDate(START),
+    });
+
+    test("clockMs_countsUp", () => {
+      expect(clockMs(stopwatch, at(75))).toBe(75 * MINUTE_MS);
+      expect(clockMs(running, at(10))).toBe(40 * MINUTE_MS);
+    });
+
+    test("minutesToLog_logsTheWorkedMinutesPastAnyDefault", () => {
+      expect(minutesToLog(stopwatch, at(200), 20 * MINUTE_MS)).toBe(180);
+    });
+
+    test("afterOneDay_endsAndLogsTheLimit", () => {
+      expect(limitMinutes(stopwatch)).toBe(MAX_CYCLE_MINUTES);
+      expect(hasEnded(stopwatch, at(MAX_CYCLE_MINUTES - 1))).toBe(false);
+      expect(hasEnded(stopwatch, at(MAX_CYCLE_MINUTES))).toBe(true);
+      expect(minutesToLog(stopwatch, at(2000))).toBe(MAX_CYCLE_MINUTES);
+    });
   });
 });

@@ -167,9 +167,9 @@ class RoleScriptTest {
     }
 
     @Test
-    fun firstMigration_appliesV1AndV2() {
-        assertEquals(2, TestDatabase.firstMigration.migrationsExecuted)
-        assertEquals("2", TestDatabase.firstMigration.targetSchemaVersion)
+    fun firstMigration_appliesEveryMigration() {
+        assertEquals(3, TestDatabase.firstMigration.migrationsExecuted)
+        assertEquals("3", TestDatabase.firstMigration.targetSchemaVersion)
     }
 
     @Test
@@ -201,6 +201,7 @@ class RoleScriptTest {
                 "account.app_user",
                 "account.user_settings",
                 "account.agent_connection",
+                "account.user_feature",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -256,6 +257,7 @@ class RoleScriptTest {
                 "account.app_user",
                 "account.user_settings",
                 "account.agent_connection",
+                "account.user_feature",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -272,6 +274,7 @@ class RoleScriptTest {
                 "account.app_user",
                 "account.user_settings",
                 "account.agent_connection",
+                "account.user_feature",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",
@@ -279,6 +282,24 @@ class RoleScriptTest {
     )
     fun app_truncate_isDenied(table: String) {
         connectAs(APP).use { it.assertDenied("TRUNCATE $table") }
+    }
+
+    @Test
+    fun app_insertFeatureFlag_isDenied() {
+        connectAs(APP).use { app ->
+            val userId = LedgerFixtures(app).newUser()
+
+            app.assertDenied(
+                "INSERT INTO account.user_feature (user_id, feature) VALUES ('$userId', 'stopwatch')"
+            )
+        }
+    }
+
+    @Test
+    fun app_updateFeatureFlag_isDenied() {
+        connectAs(APP).use {
+            it.assertDenied("UPDATE account.user_feature SET feature = feature WHERE false")
+        }
     }
 
     @ParameterizedTest
@@ -337,6 +358,7 @@ class RoleScriptTest {
                 "account.app_user",
                 "account.user_settings",
                 "account.agent_connection",
+                "account.user_feature",
                 "ledger.node",
                 "ledger.cycle",
                 "ledger.estimate",

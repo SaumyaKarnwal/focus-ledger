@@ -59,7 +59,8 @@ sealed interface CreateCycle {
         override val requestId: RequestId,
         override val nodeId: NodeId?,
         override val mode: FocusMode,
-        val plannedMinutes: Int,
+        /** Null starts a stopwatch, which needs the stopwatch flag. */
+        val plannedMinutes: Int?,
     ) : CreateCycle
 
     /**

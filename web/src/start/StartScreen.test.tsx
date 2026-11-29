@@ -4,7 +4,11 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { App } from "../App";
 import type { Ledger } from "../api/ledger";
-import { FocusMode, SettingsPbSchema } from "../gen/focusledger/v1/model_pb";
+import {
+  Feature,
+  FocusMode,
+  SettingsPbSchema,
+} from "../gen/focusledger/v1/model_pb";
 import { exampleNodes, exampleNow } from "../ledger/exampleData";
 import { weekRange } from "../ledger/period";
 import {
@@ -251,5 +255,45 @@ describe("taskStrip", () => {
     ["no-such-node", undefined],
   ])("taskStrip_%s", (nodeId, expected) => {
     expect(taskStrip(exampleData(), nodeId)).toEqual(expected);
+  });
+});
+
+describe("stopwatch choice", () => {
+  function renderStart(
+    features: Feature[],
+    onStart: (nodeId: string, mode: FocusMode, minutes: number) => void,
+  ) {
+    render(
+      <StartScreen
+        data={{ ...exampleData(), features }}
+        timeZone="UTC"
+        busy={false}
+        initialNodeId={INBOX_ID}
+        onStart={onStart}
+        onBreak={() => {}}
+        onSaveTask={async () => undefined}
+        onOpenTasks={() => {}}
+        onSignOut={() => {}}
+      />,
+    );
+  }
+
+  test("withoutTheFlag_isHidden", () => {
+    renderStart([], () => {});
+
+    expect(screen.queryByRole("radio", { name: "Stopwatch" })).toBeNull();
+  });
+
+  test("withTheFlag_startsWithNoPlannedLength", () => {
+    const onStart = vi.fn();
+    renderStart([Feature.STOPWATCH], onStart);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Stopwatch" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(onStart).toHaveBeenCalledWith(INBOX_ID, expect.anything(), 0);
+    expect(
+      screen.queryByRole("button", { name: "Five minutes more" }),
+    ).toBeNull();
   });
 });

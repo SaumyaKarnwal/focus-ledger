@@ -23,7 +23,7 @@ class JooqCycleRepository(private val database: LedgerDatabase) : CycleRepositor
         nodeId: NodeId?,
         mode: FocusMode,
         startedAt: Instant,
-        plannedMinutes: Int,
+        plannedMinutes: Int?,
         minutes: Int?,
     ): ServiceResult<IdempotentInsert<Cycle>> = PostgresErrors.mapped {
         val dsl = database.dsl()

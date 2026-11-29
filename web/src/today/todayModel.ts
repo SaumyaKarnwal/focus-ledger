@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import {
   type CyclePb,
+  type Feature,
   FocusMode,
   type NodePb,
   NodePbSchema,
@@ -34,6 +35,8 @@ export type TodayData = {
   /** ListNodes(period = this week, include_closed = true). */
   weekNodes: NodePb[];
   week: TimeRange;
+  /** The flags of a signed-in account. A guest has none. */
+  features?: readonly Feature[];
 };
 
 /** The ID of the Inbox in the rail. The Inbox node has no ID. */

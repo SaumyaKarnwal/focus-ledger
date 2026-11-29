@@ -11,6 +11,15 @@ enum FocusMode {
   FOCUS_MODE_SHALLOW = 3;
 }
 
+// A feature that is on only for the users who have its flag.
+enum Feature {
+  FEATURE_UNSPECIFIED = 0;
+  FEATURE_STOPWATCH = 1;
+  FEATURE_EPISODES = 2;
+  FEATURE_MOBILE = 3;
+  FEATURE_SHORTCUT_TOKEN = 4;
+}
+
 // A time range [start, end). The browser computes it in the user's zone and sends it in UTC.
 message PeriodPb {
   google.protobuf.Timestamp start = 1;
@@ -44,6 +53,7 @@ message CyclePb {
   optional string node_id = 2;
   FocusMode mode = 3;
   google.protobuf.Timestamp started_at = 4;
+  // 0 means a stopwatch cycle, which has no planned length.
   int32 planned_minutes = 5;
   // Unset means the cycle is running.
   optional int32 minutes = 6;

@@ -29,12 +29,13 @@ import {
 } from "./cycle/extensionStore";
 import { clearPause, loadPause, savePause } from "./cycle/pauseStore";
 import {
+  clockMs,
   extensionRemainingMs,
   formatCountdown,
   hasEnded,
+  limitMinutes,
   type PauseState,
   pausedMs,
-  remainingMs,
 } from "./cycle/timer";
 import { useFocusSound } from "./bell/useFocusSound";
 import { useClock } from "./session/useClock";
@@ -582,7 +583,7 @@ export function App({
     const timedOut = timeOutOf(screen, at);
     if (timedOut === undefined || handledTimeOut.current === timedOut) return;
     handledTimeOut.current = timedOut;
-    if (screen.kind === "running") stop(screen.cycle.plannedMinutes, true);
+    if (screen.kind === "running") stop(limitMinutes(screen.cycle), true);
     else if (screen.kind === "extension")
       stopExtension(
         screen.extension.loggedMinutes + screen.extension.minutes,
@@ -658,7 +659,7 @@ export function App({
       return {
         label: MODE_NAMES[mode],
         text: formatCountdown(
-          remainingMs(runningCycle, now, pausedMs(runningPause, now)),
+          clockMs(runningCycle, now, pausedMs(runningPause, now)),
         ),
         modeKey: modeKey(mode),
         onOpen,

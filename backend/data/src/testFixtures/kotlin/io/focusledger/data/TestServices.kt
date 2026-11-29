@@ -4,6 +4,7 @@ import io.focusledger.core.RequestId
 import io.focusledger.core.ServiceResult
 import io.focusledger.core.UserId
 import io.focusledger.core.account.CoreAccountService
+import io.focusledger.core.account.Feature
 import io.focusledger.core.account.IdentityVerifier
 import io.focusledger.core.account.SignInCredential
 import io.focusledger.core.account.VerifiedIdentity
@@ -36,8 +37,9 @@ class TestServices(val clock: TestClock = TestClock()) {
     val accounts = JooqAccountRepository(TestDatabase.app)
     val settings = JooqSettingsRepository(TestDatabase.app)
     val transactor = JooqTransactor(TestDatabase.app)
+    val features = JooqFeatureRepository(TestDatabase.app)
 
-    val ledger = CoreLedgerService(nodes, cycles, transactor, clock)
+    val ledger = CoreLedgerService(nodes, cycles, transactor, clock, features)
 
     val account =
         CoreAccountService(
@@ -53,6 +55,7 @@ class TestServices(val clock: TestClock = TestClock()) {
                 },
             accounts = accounts,
             settings = settings,
+            features = features,
         )
 
     fun newUser(): UserId =
@@ -60,6 +63,19 @@ class TestServices(val clock: TestClock = TestClock()) {
             .signIn(SignInCredential.GoogleIdToken("user-${UUID.randomUUID()}@example.com"))
             .value()
             .id
+
+    /** Turns a flag on as the migrate role, as the owner does in production. */
+    fun enable(userId: UserId, vararg flags: Feature) {
+        TestDatabase.connectAs(TestDatabase.MIGRATE).use { connection ->
+            flags.forEach { flag ->
+                connection.execute(
+                    "INSERT INTO account.user_feature (user_id, feature) VALUES (?, ?)",
+                    userId.value,
+                    flag.name.lowercase(),
+                )
+            }
+        }
+    }
 
     fun newNode(userId: UserId, name: String = "Node", parent: Node? = null): Node =
         ledger

@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from "react";
 import type { CyclePb } from "../gen/focusledger/v1/model_pb";
-import type { LoggedMode } from "../ledger/rollup";
+import { isStopwatch, type LoggedMode } from "../ledger/rollup";
 import { modeKey } from "../modes/modes";
+import { MAX_CYCLE_MINUTES } from "./timer";
 import { StartScreen } from "../start/StartScreen";
 import {
   cycleContext,
@@ -9,8 +10,6 @@ import {
   type TodayData,
   taskAfterCycle,
 } from "../today/todayModel";
-
-const MAX_CYCLE_MINUTES = 1440;
 
 type Props = {
   data: TodayData;
@@ -87,40 +86,44 @@ export function BellScreen({
             <p className="visually-hidden">{logged} min logged</p>
           </div>
         </div>
-        <form className="bell-field" onSubmit={submit}>
-          <span aria-hidden="true">Keep going for</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MAX_CYCLE_MINUTES - logged}
-            placeholder="00"
-            aria-label="Keep going for more minutes"
-            value={moreMinutes}
-            onChange={(event) => setMoreMinutes(event.target.value)}
-          />
-          <span aria-hidden="true">more minutes</span>
-          <button
-            type="submit"
-            className="bell-go"
-            aria-label="Keep going"
-            disabled={busy || !validExtension}
-          >
-            <svg
-              width="18"
-              height="12"
-              viewBox="0 0 19 13"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        {isStopwatch(cycle) ? (
+          <p className="bell-field bell-logged">{logged} min logged</p>
+        ) : (
+          <form className="bell-field" onSubmit={submit}>
+            <span aria-hidden="true">Keep going for</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_CYCLE_MINUTES - logged}
+              placeholder="00"
+              aria-label="Keep going for more minutes"
+              value={moreMinutes}
+              onChange={(event) => setMoreMinutes(event.target.value)}
+            />
+            <span aria-hidden="true">more minutes</span>
+            <button
+              type="submit"
+              className="bell-go"
+              aria-label="Keep going"
+              disabled={busy || !validExtension}
             >
-              <path d="M1 6.5h16M12 1.5l5 5-5 5" />
-            </svg>
-          </button>
-        </form>
+              <svg
+                width="18"
+                height="12"
+                viewBox="0 0 19 13"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M1 6.5h16M12 1.5l5 5-5 5" />
+              </svg>
+            </button>
+          </form>
+        )}
         <div className="bell-actions">
           <button
             type="button"
