@@ -1,4 +1,6 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { withRetry } from "../api/retry";
+import { errorText, type OnSessionFailure } from "../session/sessionFailure";
 import { useEffect, useState } from "react";
 import type { Ledger } from "../api/ledger";
 import { newRequestId } from "../api/requestId";
@@ -15,9 +17,13 @@ const PATH = "/shortcut/v1/episodes";
 export function ShortcutSetup({
   client,
   timeZone,
+  retryDelaysMs,
+  onSessionFailure,
 }: {
   client: Ledger;
   timeZone: string;
+  retryDelaysMs?: readonly number[];
+  onSessionFailure?: OnSessionFailure;
 }) {
   const [token, setToken] = useState<ShortcutTokenPb | null>();
   const [secret, setSecret] = useState<string>();
@@ -28,14 +34,15 @@ export function ShortcutSetup({
 
   useEffect(() => {
     let current = true;
-    client.getShortcutToken({}).then(
+    withRetry(() => client.getShortcutToken({}), retryDelaysMs).then(
       (response) => current && setToken(response.shortcutToken ?? null),
-      (reason: unknown) => current && setError(String(reason)),
+      (reason: unknown) =>
+        current && !onSessionFailure?.(reason) && setError(errorText(reason)),
     );
     return () => {
       current = false;
     };
-  }, [client]);
+  }, [client, retryDelaysMs, onSessionFailure]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -43,7 +50,7 @@ export function ShortcutSetup({
     try {
       await action();
     } catch (reason) {
-      setError(String(reason));
+      if (!onSessionFailure?.(reason)) setError(errorText(reason));
     } finally {
       setBusy(false);
     }
@@ -51,9 +58,11 @@ export function ShortcutSetup({
 
   const make = () =>
     run(async () => {
-      const response = await client.createShortcutToken({
-        requestId: newRequestId(),
-      });
+      const request = { requestId: newRequestId() };
+      const response = await withRetry(
+        () => client.createShortcutToken(request),
+        retryDelaysMs,
+      );
       setToken(response.shortcutToken ?? null);
       setSecret(response.secret || undefined);
       setCopied(false);

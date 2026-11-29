@@ -1544,3 +1544,16 @@
   font-size: 12px;
   color: var(--on-screen-muted);
 }
+
+/* A phone puts the mode name on its own line, so both steppers fit the dialog. */
+@media (max-width: 480px) {
+  .task-estimate,
+  .task-estimate:focus-within {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .task-estimate-name {
+    width: auto;
+    flex: 1 0 calc(100% - 30px);
+  }
+}

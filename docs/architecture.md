@@ -51,6 +51,8 @@ Everything runs in **Singapore**: the Neon database in `aws-ap-southeast-1` and 
 | `/focusledger.v1.LedgerService/...` | The gRPC-Web API |
 | `/mcp` | The MCP server for AI agents |
 | `/oauth/*`, `/.well-known/oauth-*` | Agent sign-in (OAuth 2.1). Armeria forwards these to Ktor, like `/mcp`. |
+| `/shortcut/*` | The iOS Shortcut endpoint (flag `shortcut_token`). Armeria forwards it to Ktor. |
+| `/manifest.json`, `/icons/*` | The installable web app's manifest and icons, from the web build |
 
 One origin means the session cookie works everywhere and no CORS setup is needed. Visitors who arrive from search stay on the same domain when they sign in.
 

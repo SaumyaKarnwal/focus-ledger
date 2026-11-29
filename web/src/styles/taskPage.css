@@ -601,3 +601,42 @@
 .bar-tip[data-edge="end"] {
   transform: translateX(calc(-100% - 42px));
 }
+
+/* A phone stacks the title above its actions, and the ring above its legend. */
+@media (max-width: 640px) {
+  .task-page-title {
+    flex-wrap: wrap;
+  }
+  .task-page-heading {
+    flex-basis: calc(100% - 56px);
+  }
+  .task-page-actions {
+    flex-basis: 100%;
+  }
+  .task-page-cards > .task-card {
+    flex-basis: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .task-card {
+    padding: 18px 18px 20px;
+  }
+  .split-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .split-ring {
+    align-self: center;
+  }
+  .days-bars li {
+    min-width: 0;
+  }
+  .days-stack {
+    width: 70%;
+    max-width: 60px;
+  }
+  .days-total {
+    font-size: 11px;
+  }
+}

@@ -56,7 +56,7 @@ Split into more services only when a real trigger appears: a second team, a work
 
 ## RPCs
 
-10 RPCs in `LedgerService`, grouped by section. Each one earns its place. There is no RPC per screen and no RPC per action.
+16 RPCs in `LedgerService`, grouped by section. Six of them belong to the flagged personal features. Each one earns its place. There is no RPC per screen and no RPC per action.
 
 | Section | RPCs |
 |---|---|
@@ -64,6 +64,8 @@ Split into more services only when a real trigger appears: a second team, a work
 | Settings | `GetSettings`, `UpdateSettings` |
 | Nodes | `CreateNode`, `UpdateNode`, `ListNodes` |
 | Cycles | `CreateCycle`, `UpdateCycle` |
+| Episodes (flag `episodes`) | `CreateEpisode`, `UpdateEpisode`, `ListEpisodes` |
+| Shortcut token (flag `shortcut_token`) | `CreateShortcutToken`, `GetShortcutToken`, `RevokeShortcutToken` |
 
 Every `Update*` request carries a `google.protobuf.FieldMask` that names the fields to change. One request can change several fields: list each path in the mask, for example `["name", "estimates"]`. In proto3, a missing field and a zero value look the same, so the mask is the only way to tell them apart.
 
@@ -212,7 +214,7 @@ sequenceDiagram
 
 ## Request and response messages
 
-This section holds the full proto contract, for review here. The `.proto` files follow in a later PR, after the design is agreed. Package: `focusledger.v1`.
+This section holds the full proto contract, the same as `proto/`. Package: `focusledger.v1`.
 
 Nullable values use proto3 `optional`, so the server can tell "not set" from zero:
 - `CyclePb.minutes` unset means running.
@@ -242,17 +244,29 @@ service LedgerService {
   rpc CreateCycle(CreateCycleRequest) returns (CreateCycleResponse);
   rpc UpdateCycle(UpdateCycleRequest) returns (UpdateCycleResponse);
 
+  // Episodes (feature flag "episodes")
+  rpc CreateEpisode(CreateEpisodeRequest) returns (CreateEpisodeResponse);
+  rpc UpdateEpisode(UpdateEpisodeRequest) returns (UpdateEpisodeResponse);
+  rpc ListEpisodes(ListEpisodesRequest) returns (ListEpisodesResponse);
+
+  // Shortcut token (feature flag "shortcut_token")
+  rpc CreateShortcutToken(CreateShortcutTokenRequest) returns (CreateShortcutTokenResponse);
+  rpc GetShortcutToken(GetShortcutTokenRequest) returns (GetShortcutTokenResponse);
+  rpc RevokeShortcutToken(RevokeShortcutTokenRequest) returns (RevokeShortcutTokenResponse);
+
 }
 ```
 
 ### Shared messages (`model.proto`)
 
 ```protobuf
-enum FocusMode {
-  FOCUS_MODE_UNSPECIFIED = 0;
-  FOCUS_MODE_DEEP_FOCUS = 1;
-  FOCUS_MODE_EXECUTION = 2;
-  FOCUS_MODE_SHALLOW = 3;
+// A feature that is on only for the users who have its flag.
+enum Feature {
+  FEATURE_UNSPECIFIED = 0;
+  FEATURE_STOPWATCH = 1;
+  FEATURE_EPISODES = 2;
+  FEATURE_MOBILE = 3;
+  FEATURE_SHORTCUT_TOKEN = 4;
 }
 
 // A time range [start, end). The browser computes it in the user's zone and sends it in UTC.
@@ -288,6 +302,7 @@ message CyclePb {
   optional string node_id = 2;
   FocusMode mode = 3;
   google.protobuf.Timestamp started_at = 4;
+  // 0 means a stopwatch cycle, which has no planned length.
   int32 planned_minutes = 5;
   // Unset means the cycle is running.
   optional int32 minutes = 6;
@@ -304,6 +319,46 @@ message NodePb {
   // The node's own cycles inside the requested period. Descendants' cycles are on their own nodes.
   repeated CyclePb cycles = 6;
   google.protobuf.Timestamp created_at = 7;
+}
+
+enum Emotion {
+  EMOTION_UNSPECIFIED = 0;
+  EMOTION_OVERWHELMED = 1;
+  EMOTION_ANGRY = 2;
+  EMOTION_SAD = 3;
+  EMOTION_UPSET = 4;
+  EMOTION_HURT = 5;
+  EMOTION_ANXIOUS = 6;
+}
+
+enum EpisodeTrigger {
+  EPISODE_TRIGGER_UNSPECIFIED = 0;
+  EPISODE_TRIGGER_EXCLUSION = 1;
+  EPISODE_TRIGGER_CRITICISM = 2;
+  EPISODE_TRIGGER_APPROVAL = 3;
+  EPISODE_TRIGGER_WORK_PRESSURE = 4;
+  EPISODE_TRIGGER_OTHER = 5;
+}
+
+// One emotional episode (feature flag "episodes").
+message EpisodePb {
+  string id = 1;
+  Emotion emotion = 2;
+  google.protobuf.Timestamp started_at = 3;
+  // Unset means the episode is open.
+  google.protobuf.Timestamp ended_at = 4;
+  optional int32 intensity = 5;
+  // Unspecified means no trigger was given.
+  EpisodeTrigger trigger = 6;
+  string helped = 7;
+  string note = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+// The iOS Shortcut token's public part (feature flag "shortcut_token"). The secret is never stored.
+message ShortcutTokenPb {
+  string id = 1;
+  google.protobuf.Timestamp created_at = 2;
 }
 ```
 
@@ -339,6 +394,7 @@ message GetAccountRequest {}
 
 message GetAccountResponse {
   AccountPb account = 1;
+  repeated Feature features = 2;
 }
 ```
 
@@ -427,6 +483,7 @@ message ListNodesResponse {
 
 ```protobuf
 // Without minutes: starts a cycle now. The server rejects a second running cycle.
+// Without minutes and with planned_minutes 0: starts a stopwatch (feature flag "stopwatch").
 // With minutes and started_at: writes a hand entry.
 message CreateCycleRequest {
   // Required UUID, made by the client per action. A repeat returns the existing cycle.
@@ -458,6 +515,86 @@ message UpdateCycleRequest {
 message UpdateCycleResponse {
   CyclePb cycle = 1;
 }
+```
+
+### Personal feature messages
+
+The flagged RPCs from [`personal-features.md`](personal-features.md). Each one returns `PERMISSION_DENIED` without its flag.
+
+```protobuf
+// ---------------------------------------------------------------------------
+// Episodes
+// ---------------------------------------------------------------------------
+
+// A second open episode is rejected.
+message CreateEpisodeRequest {
+  // Required UUID, made by the client per action. A repeat returns the existing episode.
+  string request_id = 1;
+  Emotion emotion = 2;
+  // Unset means now.
+  google.protobuf.Timestamp started_at = 3;
+  google.protobuf.Timestamp ended_at = 4;
+  optional int32 intensity = 5;
+  EpisodeTrigger trigger = 6;
+  string helped = 7;
+  string note = 8;
+}
+
+message CreateEpisodeResponse {
+  EpisodePb episode = 1;
+}
+
+// Paths in update_mask: "ended_at" (once), "intensity", "trigger", "helped", "note".
+// A path with its field unset clears the field, except "ended_at".
+message UpdateEpisodeRequest {
+  string episode_id = 1;
+  google.protobuf.Timestamp ended_at = 2;
+  optional int32 intensity = 3;
+  EpisodeTrigger trigger = 4;
+  string helped = 5;
+  string note = 6;
+  google.protobuf.FieldMask update_mask = 7;
+}
+
+message UpdateEpisodeResponse {
+  EpisodePb episode = 1;
+}
+
+// Returns the episodes that started in the period (unset: all time), newest first, and the open episode.
+message ListEpisodesRequest {
+  PeriodPb period = 1;
+}
+
+message ListEpisodesResponse {
+  repeated EpisodePb episodes = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Shortcut token
+// ---------------------------------------------------------------------------
+
+// Revokes the active token and makes a new one.
+message CreateShortcutTokenRequest {
+  // Required UUID, made by the client per action.
+  string request_id = 1;
+}
+
+message CreateShortcutTokenResponse {
+  ShortcutTokenPb shortcut_token = 1;
+  // The whole token. Set only on the first response for a request_id; a repeat leaves it empty.
+  string secret = 2;
+}
+
+message GetShortcutTokenRequest {}
+
+message GetShortcutTokenResponse {
+  // Unset means no active token.
+  ShortcutTokenPb shortcut_token = 1;
+}
+
+message RevokeShortcutTokenRequest {}
+
+message RevokeShortcutTokenResponse {}
 ```
 
 ## Errors

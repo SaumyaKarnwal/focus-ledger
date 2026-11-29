@@ -1,6 +1,6 @@
 # Focus Ledger — Personal Features Behind Flags (v1)
 
-Status: draft for review. The source is the brief `drafts/2026-11-29_personal-features-brief.md`. The owner approved additive proto changes for this work on 2026-11-29.
+Status: built (PRs #286–#291). The source is the brief `drafts/2026-11-29_personal-features-brief.md`. The owner approved additive proto changes for this work on 2026-11-29.
 
 The owner uses the app to log self-directed time and emotional episodes. A weekly review in an agent reads the data through MCP. Four features add this. Each feature has a per-user flag, and the flags are on only for the owner's account.
 
@@ -11,12 +11,12 @@ The owner uses the app to log self-directed time and emotional episodes. A weekl
 | 1 | One codebase, one database. A per-user flag gates each new feature. | Agreed (brief) |
 | 2 | A flag is a row in `account.user_feature`. The app role can only read it. The owner adds a row with SQL in production. No migration and no config holds an email. | Agreed (brief) |
 | 3 | Proto changes are additive only: new fields, messages, enums, and RPCs. No existing field changes or gets a new number. | Agreed (owner) |
-| 4 | A stopwatch cycle stores `planned_minutes = NULL`. The wire sends `planned_minutes = 0`. No proto field changes for the stopwatch. | Proposed |
+| 4 | A stopwatch cycle stores `planned_minutes = NULL`. The wire sends `planned_minutes = 0`. No proto field changes for the stopwatch. | Agreed |
 | 5 | Pause stays in the browser for every cycle, as today. MCP has no pause tool. | Agreed (owner) |
-| 6 | Episodes live in a new table `account.episode`. Emotion data is personal data, so it is in the `account` schema. | Proposed |
+| 6 | Episodes live in a new table `account.episode`. Emotion data is personal data, so it is in the `account` schema. | Agreed |
 | 7 | The Shortcut uses a narrow token that can only start and end episodes. `mcp.md` decision 4 (no personal access tokens) stays true for MCP. | Agreed (owner left the choice to design) |
 | 8 | The iPhone app is an installable web app (PWA) and an iOS Shortcut on Back Tap. There is no native app. | Agreed (brief) |
-| 9 | The owner's tags are node paths. There is no tag table. | Proposed |
+| 9 | The owner's tags are node paths. There is no tag table. | Agreed |
 
 ## Flags
 
@@ -88,8 +88,8 @@ A stopwatch cycle counts up. It has no planned length and no bell. Pause and res
 
 - Stop logs the elapsed minutes minus the paused minutes, rounded down, at least 1 and at most 1440. If more than 1440 minutes passed, the app logs 1440 and says so.
 - Pause lives in browser storage, keyed by the cycle ID (`api.md`, "Timer rules"). A Stop from another device or from MCP does not know the paused time, so it counts that time as work. The owner accepted this limit.
-- A stopwatch that runs for more than 4 hours shows a "Still running?" line on the running screen and on Today.
-- Stop goes to the bell screen without the extension field. "Take a break" and "Start a new cycle" stay.
+- A stopwatch that runs for more than 4 hours shows a "Still running?" line on the running screen. At 1440 minutes it stops by itself and logs 1440.
+- A manual Stop returns to Start, as for a countdown cycle. The automatic stop at 1440 minutes shows the bell without the extension field.
 - `UpdateCycle` can still raise `minutes`, as for every cycle. The web app shows no extension for a stopwatch cycle.
 - The planned-vs-actual report leaves out stopwatch cycles. Every other report counts them.
 - The Start screen shows a "Stopwatch" choice next to the length when the flag is on.
@@ -226,13 +226,15 @@ These are quality changes, not features, so no flag gates them:
 ### With the `mobile` flag
 
 - On a phone, a bottom tab bar replaces the top navigation: Today, Episodes, Tree, Report, Settings.
-- Today starts with a quick-start strip: the three nodes worked on most recently, each with its last mode. One tap goes to the Start screen with that node and mode already chosen. The user still presses Start (I-7).
+- Start shows a quick-start strip: the three nodes worked on most recently, each with its last mode. One tap goes to the Start screen with that node and mode already chosen. The user still presses Start (I-7).
 - The running screen has large Pause and Stop buttons in thumb reach.
-- Today shows today's log as a short list under the strip.
+- Above the quick starts, Start shows today's logged time and cycle count.
 
 ### Sign-in in the installed app
 
-Google sign-in inside an iOS home-screen app can fail when it uses a popup. The build tests this on a real iPhone early in the mobile step. If the popup fails, the web app uses Google's redirect mode for the installed app. Only the owner can run this test, because it needs the device.
+The app uses Google's popup button. A popup can fail inside an iOS home-screen app, and the installed app does not share Safari's cookies. The owner tests this first on the iPhone. If it fails:
+- The app still works in Safari, and the Back Tap Shortcut does not need the installed app.
+- The fix is Google's redirect mode for the installed app only: a `POST /signin/google` endpoint that checks the ID token and the CSRF double-submit cookie, then sets the session. It also needs the redirect URI in the Google OAuth client. It is not built yet, because it cannot be tested without the device.
 
 ## MCP
 

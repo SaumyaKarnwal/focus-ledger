@@ -1435,7 +1435,8 @@ button:disabled {
   .tab-bar {
     position: fixed;
     inset: auto 0 0;
-    z-index: 20;
+    /* Below every dialog scrim (10), so a dialog's buttons stay on top. */
+    z-index: 4;
     display: flex;
     justify-content: space-around;
     padding: 4px 8px env(safe-area-inset-bottom);
