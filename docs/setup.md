@@ -207,7 +207,7 @@ HikariCP with a small pool: 4 connections, and a minimum idle of 0 so that an id
 
 - Flyway, files under `backend/data/src/main/resources/db/migration/`.
 - `V1__init.sql` is the draft DDL from the schema design, plus the roles and grants, plus decision 2 above.
-- The CI deploy job runs migrations with `DB_URL_MIGRATE` **before** it deploys the new service. Every migration must work with the service version that is already running. A column rename, for example, is split across two deploys.
+- `./gradlew deploy` (`infra/deploy.sh`) runs the migrations with `DB_URL_MIGRATE` from Secret Manager **before** it deploys the new service. Every migration must work with the service version that is already running. A column rename, for example, is split across two deploys.
 
 ## Backups
 

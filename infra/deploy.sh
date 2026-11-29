@@ -50,7 +50,15 @@ deploy() {
   docker build --platform linux/amd64 --provenance=false --sbom=false -t "$image" .
   registry_login
   docker push "$image"
+  migrate
   gcp run deploy "$SERVICE" --image="$image" --region="$REGION"
+}
+
+# Applies new migrations before the new service starts (docs/setup.md, "Migrations"). Each
+# migration must work with the version that runs now. The URL holds a password, so it is never printed.
+migrate() {
+  DB_URL_MIGRATE="$(gcp secrets versions access latest --secret=DB_URL_MIGRATE)" \
+    java -cp "backend/app/build/install/app/lib/*" io.focusledger.data.LedgerMigrationsKt
 }
 
 # The digests to keep: the two newest tagged images, the serving image, and the manifests that
