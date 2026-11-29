@@ -160,4 +160,15 @@ class GrpcUserIsolationTest {
         val error = assertThrows<StatusRuntimeException> { call() }
         assertEquals(Status.Code.NOT_FOUND, error.status.code, error.status.description)
     }
+
+    @Test
+    fun deleteCycle_cycleOfA_isNotFound() {
+        assertNotFound {
+            userB.stub.deleteCycle(
+                focusledger.v1.LedgerServiceOuterClass.DeleteCycleRequest.newBuilder()
+                    .setCycleId(filedA.id)
+                    .build()
+            )
+        }
+    }
 }

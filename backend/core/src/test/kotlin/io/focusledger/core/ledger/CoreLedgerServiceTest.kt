@@ -140,14 +140,66 @@ class CoreLedgerServiceTest {
     }
 
     @Test
-    fun lowerMinutes_onLoggedCycle_isRejected() {
+    fun lowerMinutes_onLoggedCycle_isAnEdit() {
+        val cycle = start(RequestId(UUID.randomUUID())).value()
+        setMinutes(cycle.id, 20)
+
+        assertEquals(19, setMinutes(cycle.id, 19).value().minutes)
+    }
+
+    @Test
+    fun startedAt_onRunningCycle_isInvalid() {
+        val cycle = start(RequestId(UUID.randomUUID())).value()
+
+        assertEquals(
+            ServiceResult.Failure(
+                ServiceError.InvalidArgument("started_at", "can change only on a logged cycle")
+            ),
+            service.updateCycle(
+                userId,
+                cycle.id,
+                CycleUpdate(setOf(CycleField.STARTED_AT), startedAt = now.minusSeconds(60)),
+            ),
+        )
+    }
+
+    @Test
+    fun startedAt_inTheFuture_isInvalid() {
         val cycle = start(RequestId(UUID.randomUUID())).value()
         setMinutes(cycle.id, 20)
 
         assertEquals(
-            ServiceResult.Failure(ServiceError.FailedPrecondition(Rule.MINUTES_DECREASE)),
-            setMinutes(cycle.id, 19),
+            ServiceResult.Failure(
+                ServiceError.InvalidArgument("started_at", "must not be in the future")
+            ),
+            service.updateCycle(
+                userId,
+                cycle.id,
+                CycleUpdate(setOf(CycleField.STARTED_AT), startedAt = now.plusSeconds(3600)),
+            ),
         )
+    }
+
+    @Test
+    fun modeAndStart_onLoggedCycle_change() {
+        val cycle = start(RequestId(UUID.randomUUID())).value()
+        setMinutes(cycle.id, 20)
+
+        val edited =
+            service
+                .updateCycle(
+                    userId,
+                    cycle.id,
+                    CycleUpdate(
+                        setOf(CycleField.MODE, CycleField.STARTED_AT),
+                        mode = FocusMode.SHALLOW,
+                        startedAt = now.minusSeconds(7200),
+                    ),
+                )
+                .value()
+
+        assertEquals(FocusMode.SHALLOW, edited.mode)
+        assertEquals(now.minusSeconds(7200), edited.startedAt)
     }
 
     @Test
@@ -172,13 +224,22 @@ class CoreLedgerServiceTest {
     }
 
     @Test
-    fun filing_toOtherNode_isRejected() {
+    fun filing_toOtherNode_andBackToTheInbox_isAllowed() {
         val cycle = start(RequestId(UUID.randomUUID())).value()
         file(cycle.id, NodeId(UUID.randomUUID()))
+        val other = NodeId(UUID.randomUUID())
 
+        assertEquals(other, file(cycle.id, other).value().nodeId)
         assertEquals(
-            ServiceResult.Failure(ServiceError.FailedPrecondition(Rule.CYCLE_ALREADY_FILED)),
-            file(cycle.id, NodeId(UUID.randomUUID())),
+            null,
+            service
+                .updateCycle(
+                    userId,
+                    cycle.id,
+                    CycleUpdate(setOf(CycleField.NODE_ID), nodeId = null),
+                )
+                .value()
+                .nodeId,
         )
     }
 
@@ -352,10 +413,17 @@ private class InMemoryCycles : CycleRepository {
                     if (CycleField.MINUTES in update.mask) update.minutes else entry.value.minutes,
                 nodeId =
                     if (CycleField.NODE_ID in update.mask) update.nodeId else entry.value.nodeId,
+                mode = if (CycleField.MODE in update.mask) update.mode!! else entry.value.mode,
+                startedAt =
+                    if (CycleField.STARTED_AT in update.mask) update.startedAt!!
+                    else entry.value.startedAt,
             )
         entry.setValue(changed)
         return ServiceResult.Success(changed)
     }
+
+    override fun delete(userId: UserId, cycleId: CycleId): Boolean =
+        byRequest.entries.removeIf { it.value.id == cycleId }
 }
 
 /** Records the node updates that reach the repository. */

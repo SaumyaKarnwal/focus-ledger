@@ -170,10 +170,21 @@ class CoreLedgerService(
                     }
                 },
                 {
-                    if (CycleField.NODE_ID in update.mask && update.nodeId == null) {
-                        invalid("node_id", "must be set when the mask names it")
+                    if (CycleField.MODE in update.mask && update.mode == null) {
+                        invalid("mode", "must be set when the mask names it")
                     } else {
                         null
+                    }
+                },
+                {
+                    val startedAt = update.startedAt
+                    when {
+                        CycleField.STARTED_AT !in update.mask -> null
+                        startedAt == null ->
+                            invalid("started_at", "must be set when the mask names it")
+                        startedAt.isAfter(clock.instant().plus(CLOCK_SKEW)) ->
+                            invalid("started_at", "must not be in the future")
+                        else -> null
                     }
                 },
             )
@@ -184,35 +195,18 @@ class CoreLedgerService(
             val current =
                 cycles.find(userId, cycleId)
                     ?: return@inTransaction notFound(Resource.CYCLE, "cycle_id")
-            firstFailure(
-                {
-                    val loggedMinutes = current.minutes
-                    val newMinutes = update.minutes
-                    if (
-                        CycleField.MINUTES in update.mask &&
-                            loggedMinutes != null &&
-                            newMinutes != null &&
-                            newMinutes < loggedMinutes
-                    ) {
-                        failedPrecondition(Rule.MINUTES_DECREASE)
-                    } else {
-                        null
-                    }
-                },
-                {
-                    if (
-                        CycleField.NODE_ID in update.mask &&
-                            current.nodeId != null &&
-                            current.nodeId != update.nodeId
-                    ) {
-                        failedPrecondition(Rule.CYCLE_ALREADY_FILED)
-                    } else {
-                        null
-                    }
-                },
-            ) ?: cycles.update(userId, cycleId, update)
+            val running = current.minutes == null && CycleField.MINUTES !in update.mask
+            if (running && CycleField.STARTED_AT in update.mask) {
+                invalid("started_at", "can change only on a logged cycle")
+            } else {
+                cycles.update(userId, cycleId, update)
+            }
         }
     }
+
+    override fun deleteCycle(userId: UserId, cycleId: CycleId): ServiceResult<Unit> =
+        if (cycles.delete(userId, cycleId)) ServiceResult.Success(Unit)
+        else notFound(Resource.CYCLE, "cycle_id")
 
     override fun getRunningCycle(userId: UserId): ServiceResult<Cycle?> =
         ServiceResult.Success(cycles.findRunning(userId))
@@ -239,6 +233,9 @@ class CoreLedgerService(
     }
 
     private companion object {
+        /** A phone clock can run a little ahead of the server clock. */
+        val CLOCK_SKEW: java.time.Duration = java.time.Duration.ofMinutes(5)
+
         const val REQUEST_ID_REUSED = "was already used for a different request"
     }
 }

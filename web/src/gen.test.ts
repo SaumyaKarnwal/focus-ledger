@@ -30,6 +30,7 @@ test("generatedLedgerService_connectClient_hasEveryRpc", () => {
     "createEpisode",
     "createNode",
     "createShortcutToken",
+    "deleteCycle",
     "deleteEpisode",
     "getAccount",
     "getSettings",

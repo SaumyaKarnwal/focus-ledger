@@ -131,11 +131,11 @@ class SchemaChecksTest {
     }
 
     @Test
-    fun check08_minutesReduced_isRejected() {
+    fun check08_minutesReduced_isAnEdit() {
         val userId = fixtures.newUser()
         val cycleId = fixtures.newCycle(userId, minutes = 50)
 
-        app.assertFails(CHECK_VIOLATION, UPDATE_MINUTES, 49, userId, cycleId)
+        assertDoesNotThrow { app.execute(UPDATE_MINUTES, 49, userId, cycleId) }
     }
 
     @Test
@@ -147,16 +147,30 @@ class SchemaChecksTest {
     }
 
     @Test
-    fun check10_modeChange_isRejected() {
+    fun check10_modeChange_isAnEdit() {
         val userId = fixtures.newUser()
         val cycleId = fixtures.newCycle(userId, minutes = 50)
 
-        app.assertFails(
-            CHECK_VIOLATION,
-            "UPDATE ledger.cycle SET mode = 'shallow' WHERE user_id = ? AND id = ?",
+        assertDoesNotThrow {
+            app.execute(
+                "UPDATE ledger.cycle SET mode = 'shallow' WHERE user_id = ? AND id = ?",
+                userId,
+                cycleId,
+            )
+        }
+    }
+
+    @Test
+    fun deletedCycle_neverChangesAgain() {
+        val userId = fixtures.newUser()
+        val cycleId = fixtures.newCycle(userId, minutes = 50)
+        app.execute(
+            "UPDATE ledger.cycle SET deleted_at = now() WHERE user_id = ? AND id = ?",
             userId,
             cycleId,
         )
+
+        app.assertFails(CHECK_VIOLATION, UPDATE_MINUTES, 40, userId, cycleId)
     }
 
     @Test
@@ -187,14 +201,14 @@ class SchemaChecksTest {
     }
 
     @Test
-    fun check12_filingInboxCycle_isAcceptedOnce() {
+    fun check12_filingThenRefiling_isAccepted() {
         val userId = fixtures.newUser()
         val firstNode = fixtures.newNode(userId)
         val secondNode = fixtures.newNode(userId)
         val cycleId = fixtures.newCycle(userId, minutes = 50)
 
         assertDoesNotThrow { app.execute(UPDATE_NODE_ID, firstNode, userId, cycleId) }
-        app.assertFails(CHECK_VIOLATION, UPDATE_NODE_ID, secondNode, userId, cycleId)
+        assertDoesNotThrow { app.execute(UPDATE_NODE_ID, secondNode, userId, cycleId) }
     }
 
     @ParameterizedTest

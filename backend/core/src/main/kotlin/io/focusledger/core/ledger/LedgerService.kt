@@ -23,6 +23,9 @@ interface LedgerService {
 
     fun updateCycle(userId: UserId, cycleId: CycleId, update: CycleUpdate): ServiceResult<Cycle>
 
+    /** Hides the cycle from every list and total. The row stays. */
+    fun deleteCycle(userId: UserId, cycleId: CycleId): ServiceResult<Unit>
+
     /** The user's running cycle, or null when none runs. */
     fun getRunningCycle(userId: UserId): ServiceResult<Cycle?>
 }

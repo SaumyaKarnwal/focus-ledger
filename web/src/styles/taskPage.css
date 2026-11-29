@@ -640,3 +640,107 @@
     font-size: 11px;
   }
 }
+
+/* Entries: the task's own cycles, each one can be corrected or deleted. */
+.entries {
+  margin-top: 16px;
+}
+.entries-empty {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.entries-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entries-list li {
+  border-top: 1px solid var(--rule);
+}
+.entries-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.entries-when {
+  font-family: var(--font-figures);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.entries-mode {
+  font-size: 14px;
+}
+.entries-minutes {
+  min-width: 56px;
+  text-align: right;
+  font-family: var(--font-figures);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.entries-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 8px 0 16px;
+}
+.entries-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.entries-editor input,
+.entries-editor select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 16px;
+}
+.entries-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.entries-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.entries-actions .entries-save {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 600;
+}
+.entries-actions .entries-delete {
+  border: 0;
+  color: var(--over-estimate);
+}
+.entries-actions .entries-delete-yes {
+  border-color: var(--over-estimate);
+  background: var(--over-estimate);
+  color: var(--accent-on);
+}

@@ -10,6 +10,8 @@ import focusledger.v1.LedgerServiceOuterClass.CreateNodeRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeResponse
 import focusledger.v1.LedgerServiceOuterClass.CreateShortcutTokenRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateShortcutTokenResponse
+import focusledger.v1.LedgerServiceOuterClass.DeleteCycleRequest
+import focusledger.v1.LedgerServiceOuterClass.DeleteCycleResponse
 import focusledger.v1.LedgerServiceOuterClass.DeleteEpisodeRequest
 import focusledger.v1.LedgerServiceOuterClass.DeleteEpisodeResponse
 import focusledger.v1.LedgerServiceOuterClass.GetAccountRequest
@@ -173,14 +175,23 @@ internal class LedgerGrpcService(
 
     override suspend fun updateCycle(request: UpdateCycleRequest): UpdateCycleResponse =
         withUser { userId ->
+            val mask = maskFields(request.updateMask.pathsList, CYCLE_PATHS)
             val update =
                 CycleUpdate(
-                    mask = maskFields(request.updateMask.pathsList, CYCLE_PATHS),
+                    mask = mask,
                     minutes = if (request.hasMinutes()) request.minutes else null,
                     nodeId = if (request.hasNodeId()) nodeId("node_id", request.nodeId) else null,
+                    mode = if (CycleField.MODE in mask) request.mode.toCore() else null,
+                    startedAt = if (request.hasStartedAt()) request.startedAt.toInstant() else null,
                 )
             val cycle = ledger.updateCycle(userId, cycleId(request.cycleId), update).orThrow()
             UpdateCycleResponse.newBuilder().setCycle(cycle.toProto()).build()
+        }
+
+    override suspend fun deleteCycle(request: DeleteCycleRequest): DeleteCycleResponse =
+        withUser { userId ->
+            ledger.deleteCycle(userId, cycleId(request.cycleId)).orThrow()
+            DeleteCycleResponse.getDefaultInstance()
         }
 
     override suspend fun createEpisode(request: CreateEpisodeRequest): CreateEpisodeResponse =
@@ -289,7 +300,13 @@ internal class LedgerGrpcService(
                 "closed" to NodeField.CLOSED,
                 "estimates" to NodeField.ESTIMATES,
             )
-        val CYCLE_PATHS = mapOf("minutes" to CycleField.MINUTES, "node_id" to CycleField.NODE_ID)
+        val CYCLE_PATHS =
+            mapOf(
+                "minutes" to CycleField.MINUTES,
+                "node_id" to CycleField.NODE_ID,
+                "mode" to CycleField.MODE,
+                "started_at" to CycleField.STARTED_AT,
+            )
         val SETTINGS_PATHS =
             mapOf(
                 "deep_focus_minutes" to SettingsField.DEEP_FOCUS_MINUTES,

@@ -5,6 +5,7 @@ import com.google.protobuf.Timestamp
 import focusledger.v1.LedgerServiceGrpc.LedgerServiceBlockingStub
 import focusledger.v1.LedgerServiceOuterClass.CreateCycleRequest
 import focusledger.v1.LedgerServiceOuterClass.CreateNodeRequest
+import focusledger.v1.LedgerServiceOuterClass.DeleteCycleRequest
 import focusledger.v1.LedgerServiceOuterClass.GetAccountRequest
 import focusledger.v1.LedgerServiceOuterClass.GetSettingsRequest
 import focusledger.v1.LedgerServiceOuterClass.ListNodesRequest
@@ -209,13 +210,41 @@ class RpcTest {
     }
 
     @Test
-    fun updateCycle_stopThenLowerMinutes_isFailedPrecondition() {
+    fun updateCycle_stopThenLowerMinutes_isAnEdit() {
         val browser = server.signedIn()
         val cycle = browser.stub.createCycle(start()).cycle
         browser.stub.updateCycle(stop(cycle.id, 30))
 
-        assertStatus(Status.Code.FAILED_PRECONDITION) {
-            browser.stub.updateCycle(stop(cycle.id, 20))
+        assertEquals(20, browser.stub.updateCycle(stop(cycle.id, 20)).cycle.minutes)
+    }
+
+    @Test
+    fun updateCycle_modeAndStart_andDeleteCycle() {
+        val browser = server.signedIn()
+        val cycle = browser.stub.createCycle(handEntry(nodeId = null, minutes = 25)).cycle
+
+        val edited =
+            browser.stub
+                .updateCycle(
+                    UpdateCycleRequest.newBuilder()
+                        .setCycleId(cycle.id)
+                        .setMode(Model.FocusMode.FOCUS_MODE_SHALLOW)
+                        .setStartedAt(server.clock.now.minusSeconds(7200).toProto())
+                        .setUpdateMask(mask("mode", "started_at"))
+                        .build()
+                )
+                .cycle
+        browser.stub.deleteCycle(DeleteCycleRequest.newBuilder().setCycleId(cycle.id).build())
+
+        assertEquals(Model.FocusMode.FOCUS_MODE_SHALLOW, edited.mode)
+        assertEquals(
+            emptyList<Model.CyclePb>(),
+            browser.stub.listNodes(ListNodesRequest.getDefaultInstance()).nodesList.flatMap {
+                it.cyclesList
+            },
+        )
+        assertStatus(Status.Code.NOT_FOUND) {
+            browser.stub.deleteCycle(DeleteCycleRequest.newBuilder().setCycleId(cycle.id).build())
         }
     }
 

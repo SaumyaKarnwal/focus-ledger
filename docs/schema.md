@@ -8,7 +8,7 @@ Status: draft for review. The PRD is in [`docs/prd.md`](prd.md).
 |---|---|---|
 | 1 | The database generates every ID. The server computes all data and roll-ups. | Agreed |
 | 2 | One `cycle` table. The row is created at Start. There is no separate running-timer table. | Agreed |
-| 3 | A cycle cannot be edited or deleted. It allows three changes: Stop, extension, and filing. | Agreed |
+| 3 | A cycle can be edited and deleted by the user. A delete hides the row and keeps it. | Changed 2026-11-29 (owner) |
 | 4 | All times are stored in UTC. The browser sends periods as UTC ranges. | Agreed |
 | 5 | A cycle stores planned minutes and actual minutes. | Agreed |
 | 6 | The node stores no cycle data. | Agreed |
@@ -18,12 +18,12 @@ Status: draft for review. The PRD is in [`docs/prd.md`](prd.md).
 
     A user is identified by their verified email. One email is one account, whichever provider the user signs in with. v1 has only Google, and every user has signed in. Guest accounts come later: `email` then drops `NOT NULL`, and NULL means a guest.
 2. **One `cycle` table, row created at Start.** Start writes the row with `minutes = NULL`. Stop sets `minutes`. The timer itself (countdown, pause) is a UI construct. On reopen, the app finds the running row and resumes from `started_at` and `planned_minutes`. Mode and node are in the database before the clock runs (I-2).
-3. **No edit, no delete.** A cycle allows exactly three changes:
-    - Stop sets `minutes` once (NULL → value).
-    - A bell extension adds minutes (FR-4.6). Minutes never go down.
-    - Filing sets `node_id` once on an unfiled cycle (FR-9.4).
+3. **Edit and soft delete.** Until 2026-11-29 a cycle allowed only Stop, extension, and filing. The owner then asked for edit and delete (migration V7):
+    - Stop sets `minutes`. Later, the user can change a logged cycle's `node_id` (or move it to the Inbox), `mode`, `started_at`, and `minutes`.
+    - `planned_minutes`, `request_id`, and `created_at` never change. Logged `minutes` never go back to NULL. A running cycle's start does not change.
+    - A delete sets `deleted_at`. The row stays, the app role still has no `DELETE`, and every read, roll-up, and index skips deleted rows. A deleted row never changes again.
 
-    A database trigger enforces the rule, and it also keeps `request_id` fixed. No cycle is ever deleted, running or logged. A Stop under 1 minute logs 1 minute (a PRD change to FR-3).
+    The trigger `cycle_guard` enforces these rules. A Stop under 1 minute logs 1 minute.
 4. **UTC only.** `started_at` is a `timestamptz`, one column that holds both the date and the time. No time zone and no separate date column are stored. The browser computes "today", "this week", and report ranges in its own zone and sends them as UTC timestamps. The server needs no time-zone logic. The UI renders every time in the browser zone.
 5. **Planned vs actual.** `planned_minutes` is the length chosen at Start. `minutes` is what was logged, including any extension. The difference lets us analyze estimates per mode, for example "Deep Focus cycles run 20% longer than planned".
 6. **No cycle data on the node.** "Most recently worked" (FR-10.1) comes from `MAX(started_at)` over the user's cycles.

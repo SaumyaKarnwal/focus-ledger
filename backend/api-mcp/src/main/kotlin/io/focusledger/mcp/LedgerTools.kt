@@ -75,6 +75,8 @@ class LedgerTools(
             FILE_CYCLE to ::fileCycle,
             SET_ESTIMATE to ::setEstimate,
             UPDATE_NODE to ::updateNode,
+            UPDATE_CYCLE to ::updateCycle,
+            DELETE_CYCLE to ::deleteCycle,
         )
 
     internal val definitions: List<ToolDefinition> = toolDefinitions
@@ -168,7 +170,8 @@ class LedgerTools(
             val length = cycle.minutes?.let(::formatMinutes) ?: "running"
             val planned =
                 cycle.plannedMinutes?.let { "planned ${formatMinutes(it)}" } ?: "stopwatch"
-            "- ${formatLocal(cycle.startedAt, zone)} $where, ${cycle.mode.label}, $length ($planned)"
+            "- ${formatLocal(cycle.startedAt, zone)} $where, ${cycle.mode.label}, $length " +
+                "($planned) cycle_id ${cycle.id.value}"
         }
         val total = listed.sumOf { it.minutes ?: 0 }
         return (listOf("Cycles for $phrase$scope (times in $zone):") +
@@ -363,6 +366,49 @@ class LedgerTools(
                 },
             )
         return "${quoted(path)}: ${changes.joinToString(", ")}. node_id ${updated.id.value}."
+    }
+
+    /** Changes a cycle's node, mode, start, or minutes. */
+    private fun updateCycle(userId: UserId, arguments: ToolArguments): String {
+        val zone = arguments.timeZone()
+        val cycleId = cycleIdOf(arguments)
+        val summary = loadTree(userId)
+        val toInbox = arguments.boolean("inbox") ?: false
+        val node = resolveNode(summary, arguments, required = false)
+        if (toInbox && node != null) throw ToolInputException("Give a node or inbox, not both.")
+        val mode = arguments.string("mode")?.let { arguments.mode() }
+        val startedAt = arguments.instant("start", zone)
+        val minutes = arguments.int("minutes")
+        val mask =
+            setOfNotNull(
+                CycleField.NODE_ID.takeIf { node != null || toInbox },
+                CycleField.MODE.takeIf { mode != null },
+                CycleField.STARTED_AT.takeIf { startedAt != null },
+                CycleField.MINUTES.takeIf { minutes != null },
+            )
+        if (mask.isEmpty()) {
+            throw ToolInputException("Give node_path, node_id, inbox, mode, start, or minutes.")
+        }
+        val cycle =
+            ledger
+                .updateCycle(userId, cycleId, CycleUpdate(mask, minutes, node?.id, mode, startedAt))
+                .orFail()
+        val length = cycle.minutes?.let(::formatMinutes) ?: "running"
+        return "Updated: $length of ${cycle.mode.label} ${target(summary, cycle)}, started " +
+            "${formatLocal(cycle.startedAt, zone)} ($zone). cycle_id ${cycle.id.value}."
+    }
+
+    private fun deleteCycle(userId: UserId, arguments: ToolArguments): String {
+        ledger.deleteCycle(userId, cycleIdOf(arguments)).orFail()
+        return "Deleted the cycle. It no longer counts in any total."
+    }
+
+    private fun cycleIdOf(arguments: ToolArguments): CycleId {
+        val text = arguments.requiredString("cycle_id")
+        return parseUuid(text)?.let(::CycleId)
+            ?: throw ToolInputException(
+                "No cycle with cycle_id ${quoted(text)}. Call list_cycles to see the IDs."
+            )
     }
 
     private fun loadTree(userId: UserId): LedgerSummary =

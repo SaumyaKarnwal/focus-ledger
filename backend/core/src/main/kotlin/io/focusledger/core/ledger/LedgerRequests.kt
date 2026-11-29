@@ -76,24 +76,27 @@ sealed interface CreateCycle {
     ) : CreateCycle
 }
 
-/** The cycle fields that can change. Mode, start, and planned minutes never change. */
+/** The cycle fields that an update can change. The planned minutes never change. */
 enum class CycleField {
     MINUTES,
     NODE_ID,
+    MODE,
+    STARTED_AT,
 }
 
 /**
  * One cycle update: the fields in [mask] change to the values here, and the service ignores the
- * values of the other fields. An empty mask, or a field in the mask with a null value, returns
- * [io.focusledger.core.ServiceError.InvalidArgument].
+ * values of the other fields. An empty mask, or [minutes], [mode], or [startedAt] null in the mask,
+ * returns [io.focusledger.core.ServiceError.InvalidArgument]. [nodeId] null in the mask moves the
+ * cycle to the Inbox.
  */
 data class CycleUpdate(
     val mask: Set<CycleField>,
-    /**
-     * The new total. On a running cycle it is the Stop, and on a logged cycle it is an extension.
-     * It can never go down.
-     */
+    /** The new total. On a running cycle it is the Stop; on a logged cycle it is an edit. */
     val minutes: Int? = null,
-    /** Files an Inbox cycle. A cycle is filed once. */
+    /** The node to file the cycle to. Null moves it to the Inbox. */
     val nodeId: NodeId? = null,
+    val mode: FocusMode? = null,
+    /** Only on a logged cycle, or together with [minutes] on a Stop. */
+    val startedAt: Instant? = null,
 )
