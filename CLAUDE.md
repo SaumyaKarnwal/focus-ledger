@@ -13,6 +13,7 @@ A personal time ledger. Every work cycle records its node (what you worked on) a
 | [`docs/api.md`](docs/api.md) | `LedgerService`, the proto contract, sessions, user isolation, errors |
 | [`docs/architecture.md`](docs/architecture.md) | The components, backend layers, key flows, hosting |
 | [`docs/mcp.md`](docs/mcp.md) | The MCP server, tools, and agent sign-in |
+| [`docs/personal-features.md`](docs/personal-features.md) | The flagged features: stopwatch, episodes, mobile, Shortcut token |
 | [`docs/setup.md`](docs/setup.md) | Environments, Postgres roles, secrets, module layout |
 | [`docs/execution-plan.md`](docs/execution-plan.md) | Phases, workstreams, and how sessions work together |
 
