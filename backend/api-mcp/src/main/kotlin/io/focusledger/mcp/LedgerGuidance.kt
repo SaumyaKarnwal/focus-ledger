@@ -18,6 +18,7 @@ internal class PromptArgumentDefinition(
 
 internal const val LOG_SESSION = "log_session"
 internal const val PLAN_PROJECT = "plan_project"
+internal const val WEEKLY_REVIEW = "weekly_review"
 
 // The agent reads the instructions in every session, so they stay short.
 internal val serverInstructions: String =
@@ -82,6 +83,24 @@ internal val promptDefinitions: List<PromptDefinition> =
                     "4. Show me the tree and the estimates. Create nothing yet.",
                     "5. After I say yes, call create_node for each new node, parents first, with " +
                         "a request_id. Then call set_estimate for each task.",
+                )
+                .joinToString("\n")
+        },
+        PromptDefinition(
+            name = WEEKLY_REVIEW,
+            description = "Review my week in $PRODUCT_NAME: time per node and, if on, episodes.",
+            arguments = emptyList(),
+        ) { _ ->
+            listOf(
+                    "Review my week in $PRODUCT_NAME. Use my time zone.",
+                    "1. Call list_features.",
+                    "2. Call list_nodes for this_week: the time per node and per mode.",
+                    "3. Call list_cycles for this_week: how many cycles, when in the day, and " +
+                        "which nodes got the deep_focus time.",
+                    "4. If episodes is on, call list_episodes for this_week: the count, the time, " +
+                        "the emotions, the triggers, and the part of day.",
+                    "5. Write a short review: what got my time, what did not, and any pattern " +
+                        "between work and episodes. Change nothing.",
                 )
                 .joinToString("\n")
         },

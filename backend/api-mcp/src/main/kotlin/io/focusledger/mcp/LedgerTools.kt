@@ -7,6 +7,7 @@ import io.focusledger.core.ServiceResult
 import io.focusledger.core.UserId
 import io.focusledger.core.account.AccountService
 import io.focusledger.core.account.Settings
+import io.focusledger.core.episode.EpisodeService
 import io.focusledger.core.ledger.CreateCycle
 import io.focusledger.core.ledger.CreateNode
 import io.focusledger.core.ledger.Cycle
@@ -46,11 +47,24 @@ internal data class ToolOutput(val text: String, val isError: Boolean = false)
 class LedgerTools(
     private val ledger: LedgerService,
     private val account: AccountService,
+    episodes: EpisodeService,
     private val clock: Clock = Clock.systemUTC(),
     private val newRequestId: () -> UUID = UUID::randomUUID,
 ) {
+    private val episodeTools = EpisodeTools(episodes, clock, newRequestId)
+
     private val handlers: Map<String, (UserId, ToolArguments) -> String> =
         mapOf(
+            LIST_FEATURES to ::listFeatures,
+            LIST_CYCLES to ::listCycles,
+            LOG_EPISODE to episodeTools::logEpisode,
+            END_EPISODE to episodeTools::endEpisode,
+            LIST_EPISODES to
+                { userId, arguments ->
+                    val zone = arguments.timeZone()
+                    val (period, label) = periodOf(arguments, zone)
+                    episodeTools.listEpisodes(userId, period, label, zone)
+                },
             LIST_NODES to ::listNodes,
             CREATE_NODE to ::createNode,
             START_CYCLE to ::startCycle,
@@ -79,6 +93,26 @@ class LedgerTools(
     private fun listNodes(userId: UserId, arguments: ToolArguments): String {
         val zone = arguments.timeZone()
         val now = clock.instant()
+        val (period, label) = periodOf(arguments, zone)
+        val allTime = loadTree(userId)
+        val inPeriod = LedgerSummary(allTime.tree) { it.startedAt in period }
+        return NodeListing(
+                allTime = allTime,
+                inPeriod = inPeriod,
+                period = period,
+                periodLabel = label,
+                zone = zone,
+                includeClosed = arguments.boolean("include_closed") ?: false,
+                now = now,
+            )
+            .render()
+    }
+
+    /**
+     * The period that the call names, and its label: today (default), this_week, or start and end.
+     */
+    private fun periodOf(arguments: ToolArguments, zone: java.time.ZoneId): Pair<Period, String> {
+        val now = clock.instant()
         val start = arguments.instant("start", zone)
         val end = arguments.instant("end", zone)
         val periodName = arguments.string("period")
@@ -100,19 +134,49 @@ class LedgerTools(
                         "Unknown period ${quoted(periodName)}. Use today, this_week, or start and end."
                     )
             }
-        val allTime = loadTree(userId)
-        val inPeriod = LedgerSummary(allTime.tree) { it.startedAt in period }
-        return NodeListing(
-                allTime = allTime,
-                inPeriod = inPeriod,
-                period = period,
-                periodLabel = label,
-                zone = zone,
-                includeClosed = arguments.boolean("include_closed") ?: false,
-                now = now,
-            )
-            .render()
+        return period to label
     }
+
+    private fun listFeatures(userId: UserId, arguments: ToolArguments): String {
+        val features = account.getFeatures(userId).orFail()
+        return if (features.isEmpty()) "No extra features are on for this account."
+        else
+            "Features on for this account: " +
+                features.sorted().joinToString(", ") { it.name.lowercase() } +
+                "."
+    }
+
+    /** One line per cycle in the period, oldest first, optionally under one node. */
+    private fun listCycles(userId: UserId, arguments: ToolArguments): String {
+        val zone = arguments.timeZone()
+        val (period, label) = periodOf(arguments, zone)
+        val summary = loadTree(userId)
+        val paths = NodePaths(summary)
+        val root = resolveNode(summary, arguments, required = false)
+        val nodes = root?.let { subtree(summary, it) } ?: summary.tree.nodes
+        val cycles =
+            nodes.flatMap { node -> node.cycles } +
+                (if (root == null) summary.tree.inboxCycles else emptyList())
+        val listed = cycles.filter { it.startedAt in period }.sortedBy { it.startedAt }
+        val scope = root?.let { " under ${quoted(paths.path(it.id))}" } ?: ""
+        val phrase = periodPhrase(label)
+        if (listed.isEmpty()) return "No cycles for $phrase$scope. Times are in $zone."
+        val lines = listed.map { cycle ->
+            val where = cycle.nodeId?.let { quoted(paths.path(it)) } ?: "Inbox"
+            val length = cycle.minutes?.let(::formatMinutes) ?: "running"
+            val planned =
+                cycle.plannedMinutes?.let { "planned ${formatMinutes(it)}" } ?: "stopwatch"
+            "- ${formatLocal(cycle.startedAt, zone)} $where, ${cycle.mode.label}, $length ($planned)"
+        }
+        val total = listed.sumOf { it.minutes ?: 0 }
+        return (listOf("Cycles for $phrase$scope (times in $zone):") +
+                lines +
+                "${listed.size} cycles, ${formatMinutes(total)} logged.")
+            .joinToString("\n")
+    }
+
+    private fun subtree(summary: LedgerSummary, node: Node): List<Node> =
+        listOf(node) + summary.children(node.id).flatMap { subtree(summary, it) }
 
     private fun createNode(userId: UserId, arguments: ToolArguments): String {
         val name = arguments.requiredString("name")
@@ -133,7 +197,12 @@ class LedgerTools(
         val requestId = arguments.requestId(START_CYCLE, newRequestId)
         val summary = loadTree(userId)
         val node = resolveNode(summary, arguments, required = false)
-        val plannedMinutes = arguments.int("minutes") ?: settings(userId).minutesFor(mode)
+        val stopwatch = arguments.boolean("stopwatch") ?: false
+        if (stopwatch && arguments.int("minutes") != null) {
+            throw ToolInputException("A stopwatch has no planned length. Leave out minutes.")
+        }
+        val plannedMinutes =
+            if (stopwatch) null else arguments.int("minutes") ?: settings(userId).minutesFor(mode)
         val result =
             ledger.createCycle(userId, CreateCycle.Start(requestId, node?.id, mode, plannedMinutes))
         if (result.isSecondRunningCycle()) {

@@ -41,6 +41,11 @@ flowchart TD
 | `log_cycle` | Writes a hand entry: node, mode, start, minutes | "Log 50 minutes of execution on Frontend yesterday at 3 PM" |
 | `file_cycle` | Moves an Inbox cycle to a node | "File this morning's cycle to Design" |
 | `set_estimate` | Sets a node's estimate per mode | "Estimate Backend at 3 deep focus cycles" |
+| `list_features` | Lists the flags that are on for the account | "What extra features do I have?" |
+| `list_cycles` | One line per cycle in a period, optionally under one node | "List my Studio sessions this week" |
+| `log_episode` | Starts an episode now, or logs a past one (flag `episodes`) | "Log that I felt anxious at 3 PM for 40 minutes" |
+| `end_episode` | Ends the open episode (flag `episodes`) | "It passed. Walking helped." |
+| `list_episodes` | The episodes in a period, with counts per emotion, trigger, and part of day (flag `episodes`) | "How many episodes this week?" |
 
 The flagged personal features add `list_features`, `list_cycles`, `log_episode`, `end_episode`, and `list_episodes`, and a `stopwatch` argument on `start_cycle`. See [`personal-features.md`](personal-features.md), "MCP".
 
@@ -133,6 +138,7 @@ The server gives the agent guidance in two ways. Neither adds a tool or changes 
 | Prompt | Arguments | What the agent does |
 |---|---|---|
 | `log_session` | `notes` (optional) | Finds the blocks of work in the conversation, proposes a node, mode, start, and minutes for each, and calls `log_cycle` only after a yes. |
+| `weekly_review` | none | Calls `list_features`, `list_nodes`, `list_cycles`, and (with the flag) `list_episodes` for this week, and writes a short review. It changes nothing. |
 | `plan_project` | `project`, `parent_path` (optional) | Proposes a node tree of at most three levels with estimates, and calls `create_node` and `set_estimate` only after a yes. |
 
 User-facing text in both reads the product name from the name constant.

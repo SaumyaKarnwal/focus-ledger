@@ -8,6 +8,7 @@ import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import io.focusledger.core.UserId
 import io.focusledger.mcp.FakeAccounts
+import io.focusledger.mcp.FakeEpisodes
 import io.focusledger.mcp.FakeLedger
 import io.focusledger.mcp.LIST_NODES
 import io.focusledger.mcp.LedgerTools
@@ -96,7 +97,7 @@ class OAuthFlowTest {
         testApplication {
             application {
                 ledgerMcp(
-                    LedgerTools(ledger, FakeAccounts(), clock),
+                    LedgerTools(ledger, FakeAccounts(), FakeEpisodes(clock, FakeAccounts()), clock),
                     oauth,
                     allowedHosts = listOf("localhost"),
                     resourceMetadataUrl = config.resourceMetadataUrl,

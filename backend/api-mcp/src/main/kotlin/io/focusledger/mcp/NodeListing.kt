@@ -106,7 +106,7 @@ internal fun describeRunning(cycle: Cycle, paths: NodePaths, zone: ZoneId, now: 
     val planned = cycle.plannedMinutes
     val timeLeft =
         when {
-            planned == null -> "stopwatch, ${formatMinutes(elapsed)} so far"
+            planned == null -> "stopwatch, ${formatDuration(elapsed)} so far"
             elapsed < planned ->
                 "${formatMinutes(planned - elapsed)} left of ${formatMinutes(planned)}"
             else ->
